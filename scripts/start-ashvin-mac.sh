@@ -519,8 +519,8 @@ ensure_simdeck_daemon() {
 # 5. Ensure Node dependencies
 # ------------------------------------------------------------------------------
 ensure_dependencies() {
-  if [[ ! -d "${SIMGRID_DIR}/node_modules" ]]; then
-    log_info "node_modules missing — running npm install --omit=dev..."
+  if [[ ! -d "${SIMGRID_DIR}/node_modules/ws" || ! -d "${SIMGRID_DIR}/node_modules/werift" ]]; then
+    log_info "Installing/updating dependencies (ws, werift)..."
     (cd "$SIMGRID_DIR" && npm install --omit=dev)
     log_ok "Dependencies installed."
   else

@@ -11,6 +11,7 @@ import WebSocket, { WebSocketServer } from "ws";
 import { SessionError, SessionManager } from "./session-manager.mjs";
 import { SIMDECK_URL, SimDeckClient, SimDeckError } from "./simdeck-client.mjs";
 import { EMPIRICAL_BENCHMARKS, calculateUnitEconomics } from "./telemetry.mjs";
+import { H264StreamBridge } from "./h264-bridge.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -259,6 +260,7 @@ export function createServer(options = {}) {
   const wss = new WebSocketServer({ noServer: true });
   const eventClients = new Set();
   const upstreamSockets = new Set();
+  const h264Bridge = new H264StreamBridge(simdeckClient);
 
   function broadcastWsEvent(type, data) {
     if (eventClients.size === 0) return;
@@ -920,6 +922,23 @@ export function createServer(options = {}) {
       return;
     }
 
+    // Real-time H.264 video stream over WebSocket (loopback SimDeck WebRTC -> WS AVCC H.264)
+    const h264Match = urlObj.pathname.match(/^\/api\/v1\/simulators\/([^/]+)\/h264$/);
+    if (h264Match) {
+      const udid = decodeURIComponent(h264Match[1]);
+      const profile = urlObj.searchParams.get("profile") || "low";
+      const fps = Number(urlObj.searchParams.get("fps") || 20);
+      wss.handleUpgrade(req, socket, head, (clientWs) => {
+        if (currentMode === "live") {
+          h264Bridge.attachViewer(udid, clientWs, { profile, fps });
+        } else {
+          clientWs.send(JSON.stringify({ type: "status", state: "mock", mockMode: true, udid }));
+          clientWs.close(1000, "Mock mode");
+        }
+      });
+      return;
+    }
+
     // SimDeck simulator control channel: WS /simdeck/api/simulators/:udid/control
     const controlMatch = urlObj.pathname.match(/^\/simdeck\/api\/simulators\/([^/]+)\/control$/);
     if (!controlMatch) {
@@ -1083,6 +1102,7 @@ export function createServer(options = {}) {
 
   async function close() {
     sessionManager.stopReaper();
+    h264Bridge.closeAll();
 
     for (const ws of eventClients) {
       try {

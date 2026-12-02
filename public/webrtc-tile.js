@@ -295,7 +295,7 @@ export class SimDeckTileController {
     this.lastRenderAt = 0;
     this.iconHitboxes = [];
 
-    // Real live SimDeck screenshot-stream state (used in live mode whenever WebRTC has not delivered video frames)
+    // Real live SimDeck screenshot-stream state (fallback if WebCodecs H.264 unavailable)
     this.liveFrameTimer = null;
     this.liveFrameInFlight = false;
     this.liveFrameCount = 0;
@@ -305,8 +305,26 @@ export class SimDeckTileController {
     this.webrtcHasVideo = false;
     this._staggerOffsetMs = Math.floor(Math.random() * 600);
 
+    // Real-time H.264 over WebSocket + WebCodecs VideoDecoder (works over ANY TCP/443 tunnel!)
+    this.h264Ws = null;
+    this.h264Decoder = null;
+    this.h264ReconnectTimer = null;
+    this.h264FramesDecoded = 0;
+    this.h264FpsTs = 0;
+    this.h264WaitingKey = true;
+    this.h264Codec = null;
+    this.h264AvcC = null;
+
     this._bindEvents();
     this._setupVisibilityObservers();
+  }
+
+  _canUseWebCodecsH264() {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.VideoDecoder === "function" &&
+      typeof window.EncodedVideoChunk === "function"
+    );
   }
 
   start() {
@@ -314,6 +332,9 @@ export class SimDeckTileController {
     this.connectControlWS();
     if (this.mode === "mock") {
       this._activateCanvasMode("Mock preview mode");
+    } else if (this._canUseWebCodecsH264()) {
+      this._activateLiveFramesMode("Starting H.264 live stream");
+      this.connectWsH264();
     } else {
       this._activateLiveFramesMode("Connecting live simulator frames");
       this.connectWebRTC();
@@ -324,6 +345,7 @@ export class SimDeckTileController {
     this.destroyed = true;
     this._stopCanvasLoop();
     this._stopLiveFrameStream();
+    this._closeWsH264();
     this._teardownVisibilityObservers();
     this._unbindEvents();
     this._closeWebRTC();
@@ -335,8 +357,13 @@ export class SimDeckTileController {
     this.mode = newMode;
     if (this.mode === "mock") {
       this._closeWebRTC();
+      this._closeWsH264();
       this._stopLiveFrameStream();
       this._activateCanvasMode("Switched to mock preview");
+    } else if (this._canUseWebCodecsH264()) {
+      this._stopCanvasLoop();
+      this._activateLiveFramesMode("Switching to live H.264 stream");
+      this.connectWsH264();
     } else {
       this._stopCanvasLoop();
       this._activateLiveFramesMode("Switching to live simulator");
@@ -351,7 +378,20 @@ export class SimDeckTileController {
       videoCodec: config.videoCodec || "auto",
     };
     this.telemetry.targetFps = this.streamConfig.fps;
-    if (reconnect && this.mode === "live" && this.transport === "webrtc") {
+    if (reconnect && this.mode === "live" && this.transport === "ws-h264") {
+      if (this.h264Ws?.readyState === WebSocket.OPEN) {
+        try {
+          this.h264Ws.send(
+            JSON.stringify({
+              type: "quality",
+              profile: this.streamConfig.profile,
+              fps: this.streamConfig.fps,
+            })
+          );
+        } catch {}
+      }
+      this._emitTelemetry();
+    } else if (reconnect && this.mode === "live" && this.transport === "webrtc") {
       this.connectWebRTC();
     } else {
       this._emitTelemetry();
@@ -368,9 +408,13 @@ export class SimDeckTileController {
     this._closeControlWS();
     this.connectControlWS();
     if (this.mode === "live") {
-      this._activateLiveFramesMode("Refreshing live stream");
-      this._nudgeLiveFrame(true);
-      this.connectWebRTC();
+      if (this._canUseWebCodecsH264()) {
+        this.connectWsH264();
+      } else {
+        this._activateLiveFramesMode("Refreshing live stream");
+        this._nudgeLiveFrame(true);
+        this.connectWebRTC();
+      }
     } else {
       this._activateCanvasMode("Stream refreshed");
       this._renderCanvasNow();
@@ -857,6 +901,15 @@ export class SimDeckTileController {
       }
     }
 
+    if ((!sent || this.transport === "ws-h264") && this.h264Ws?.readyState === WebSocket.OPEN) {
+      try {
+        this.h264Ws.send(payload);
+        sent = true;
+      } catch {
+        // fallback to control WS
+      }
+    }
+
     if ((!sent || this.transport === "canvas" || this.transport === "live-frames") && this.ws?.readyState === WebSocket.OPEN) {
       try {
         this.ws.send(payload);
@@ -975,6 +1028,15 @@ export class SimDeckTileController {
     if (next === this.isForeground) return;
     this.isForeground = next;
 
+    if (this.mode === "live" && this._canUseWebCodecsH264()) {
+      if (next) {
+        if (!this.h264Ws || this.h264Ws.readyState >= WebSocket.CLOSING) {
+          this.connectWsH264();
+        }
+      } else {
+        this._closeWsH264();
+      }
+    }
     if (this.transport === "webrtc") {
       this._sendStreamControl(next);
     }
@@ -1101,7 +1163,10 @@ export class SimDeckTileController {
     this.ripples.push({ x, y, start: performance.now() });
     if (this.ripples.length > 10) this.ripples.shift();
 
-    if (this.rippleLayerEl && (this.transport === "webrtc" || this.transport === "live-frames")) {
+    if (
+      this.rippleLayerEl &&
+      (this.transport === "webrtc" || this.transport === "ws-h264" || this.transport === "live-frames")
+    ) {
       const dot = document.createElement("span");
       dot.className = "touch-ripple";
       dot.style.left = `${x * 100}%`;
@@ -1112,7 +1177,217 @@ export class SimDeckTileController {
   }
 
   // ==========================================================================
-  // REAL LIVE SIMDECK FRAME STREAM (Works over ANY HTTP/HTTPS tunnel + NAT)
+  // REAL-TIME H.264 OVER WEBSOCKET + WEBCODECS HARDWARE DECODER (TCP/443!)
+  // ==========================================================================
+  connectWsH264() {
+    if (this.destroyed || this.mode !== "live" || !this._canUseWebCodecsH264()) return;
+    if (!this.isForeground) return;
+    this._closeWsH264();
+
+    const apiKey = this.apiKeyProvider();
+    const profile = this.captureWheel ? "balanced" : this.streamConfig.profile || "low";
+    const fps = this.captureWheel ? 30 : this.streamConfig.fps || 15;
+    const basePath = `/api/v1/simulators/${encodeURIComponent(this.udid)}/h264?profile=${encodeURIComponent(profile)}&fps=${encodeURIComponent(fps)}`;
+    const wsUrl = buildSimDeckWsUrl(basePath, apiKey);
+
+    try {
+      const ws = new WebSocket(wsUrl);
+      ws.binaryType = "arraybuffer";
+      this.h264Ws = ws;
+      this.h264WaitingKey = true;
+      this.h264FramesDecoded = 0;
+      this.h264FpsTs = performance.now();
+
+      ws.onopen = () => {
+        if (this.h264Ws !== ws) return;
+        this._log("h264", `WS H.264 bridge open (${profile} ${fps}fps)`);
+      };
+
+      ws.onmessage = (event) => {
+        if (this.h264Ws !== ws || this.destroyed) return;
+        if (typeof event.data === "string") {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === "config" && msg.codec && msg.avcC) {
+              this._configureH264Decoder(msg);
+            } else if (msg.type === "status" && msg.mockMode) {
+              this._closeWsH264();
+              this._activateCanvasMode("Mock preview mode");
+            } else if (msg.type === "status" && msg.state === "error") {
+              this._log("h264", `Bridge error: ${msg.detail || "unknown"}`);
+            }
+          } catch {}
+          return;
+        }
+
+        if (event.data instanceof ArrayBuffer) {
+          this._decodeH264Packet(event.data);
+        }
+      };
+
+      ws.onclose = () => {
+        if (this.h264Ws !== ws) return;
+        this.h264Ws = null;
+        if (!this.destroyed && this.mode === "live" && this.isForeground) {
+          if (this.transport !== "live-frames") {
+            this._activateLiveFramesMode("Reconnecting H.264 stream");
+          }
+          clearTimeout(this.h264ReconnectTimer);
+          this.h264ReconnectTimer = setTimeout(() => this.connectWsH264(), 2500);
+        }
+      };
+
+      ws.onerror = () => {
+        if (this.h264Ws !== ws) return;
+        this._log("h264", "WS H.264 error");
+      };
+    } catch (err) {
+      this._log("h264", `WS init error: ${err?.message || err}`);
+    }
+  }
+
+  _configureH264Decoder(cfg) {
+    if (!this._canUseWebCodecsH264()) return;
+    try {
+      if (this.h264Decoder && this.h264Decoder.state !== "closed") {
+        try {
+          this.h264Decoder.close();
+        } catch {}
+      }
+      const bin = atob(cfg.avcC);
+      const avcCBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) {
+        avcCBytes[i] = bin.charCodeAt(i);
+      }
+
+      this.h264Codec = cfg.codec;
+      this.h264AvcC = avcCBytes;
+      this.h264WaitingKey = true;
+
+      const decoder = new VideoDecoder({
+        output: (frame) => {
+          try {
+            if (this.destroyed || !this.canvasEl) return;
+            const canvas = this.canvasEl;
+            const w = frame.displayWidth || frame.codedWidth || cfg.width || 393;
+            const h = frame.displayHeight || frame.codedHeight || cfg.height || 852;
+            if (canvas.width !== w || canvas.height !== h) {
+              canvas.width = w;
+              canvas.height = h;
+            }
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+            }
+            if (this.transport !== "ws-h264") {
+              this._stopLiveFrameStream();
+              this._stopCanvasLoop();
+              this._setTransport("ws-h264");
+              this.rtcState = "connected";
+              this._log("h264", `Hardware H.264 active (${cfg.codec} ${w}x${h})`);
+            }
+            this.telemetry.width = w;
+            this.telemetry.height = h;
+            this.h264FramesDecoded += 1;
+            const now = performance.now();
+            const elapsed = (now - this.h264FpsTs) / 1000;
+            if (elapsed >= 1.0) {
+              this.telemetry.fps = Math.round(this.h264FramesDecoded / elapsed);
+              this.h264FramesDecoded = 0;
+              this.h264FpsTs = now;
+              this._emitTelemetry();
+            }
+          } finally {
+            frame.close();
+          }
+        },
+        error: (err) => {
+          this._log("h264", `Decoder error: ${err?.message || err}`);
+          this.h264WaitingKey = true;
+          if (this.h264Ws?.readyState === WebSocket.OPEN) {
+            try {
+              this.h264Ws.send(JSON.stringify({ type: "keyframe" }));
+            } catch {}
+          }
+        },
+      });
+
+      decoder.configure({
+        codec: cfg.codec,
+        description: avcCBytes,
+        hardwareAcceleration: "prefer-hardware",
+        optimizeForLatency: true,
+      });
+      this.h264Decoder = decoder;
+    } catch (err) {
+      this._log("h264", `Configure failed: ${err?.message || err}`);
+    }
+  }
+
+  _decodeH264Packet(buf) {
+    if (!this.h264Decoder || this.h264Decoder.state !== "configured") return;
+    if (buf.byteLength <= 9) return;
+    const view = new DataView(buf);
+    const flags = view.getUint8(0);
+    const isKeyframe = (flags & 0x01) !== 0;
+    const timestampUs = Number(view.getBigUint64(1, false));
+    const data = new Uint8Array(buf, 9);
+
+    if (this.h264WaitingKey) {
+      if (!isKeyframe) return;
+      this.h264WaitingKey = false;
+    }
+
+    // Prevent decoder queue lag if main thread pauses
+    if (!isKeyframe && this.h264Decoder.decodeQueueSize > 3) {
+      this.h264WaitingKey = true;
+      if (this.h264Ws?.readyState === WebSocket.OPEN) {
+        try {
+          this.h264Ws.send(JSON.stringify({ type: "keyframe" }));
+        } catch {}
+      }
+      return;
+    }
+
+    try {
+      const chunk = new EncodedVideoChunk({
+        type: isKeyframe ? "key" : "delta",
+        timestamp: timestampUs,
+        data,
+      });
+      this.h264Decoder.decode(chunk);
+    } catch (err) {
+      this.h264WaitingKey = true;
+      this._log("h264", `Chunk error: ${err?.message || err}`);
+    }
+  }
+
+  _closeWsH264() {
+    clearTimeout(this.h264ReconnectTimer);
+    this.h264ReconnectTimer = null;
+    if (this.h264Ws) {
+      try {
+        this.h264Ws.onopen = null;
+        this.h264Ws.onmessage = null;
+        this.h264Ws.onclose = null;
+        this.h264Ws.onerror = null;
+        this.h264Ws.close();
+      } catch {}
+      this.h264Ws = null;
+    }
+    if (this.h264Decoder) {
+      try {
+        if (this.h264Decoder.state !== "closed") {
+          this.h264Decoder.close();
+        }
+      } catch {}
+      this.h264Decoder = null;
+    }
+    this.h264WaitingKey = true;
+  }
+
+  // ==========================================================================
+  // REAL LIVE SIMDECK FRAME STREAM (Fallback if WebCodecs H.264 unavailable)
   // ==========================================================================
   _activateLiveFramesMode(reason) {
     this._stopCanvasLoop();

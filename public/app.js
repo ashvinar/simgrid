@@ -513,6 +513,9 @@ function updateTileStreamBadge(refs, status) {
   if (status.transport === "webrtc") {
     badge.textContent = "WebRTC";
     badge.className = "stream-badge transport-webrtc";
+  } else if (status.transport === "ws-h264") {
+    badge.textContent = "H.264";
+    badge.className = "stream-badge transport-webrtc";
   } else if (status.transport === "live-frames") {
     badge.textContent = "Live";
     badge.className = "stream-badge transport-webrtc";
@@ -669,6 +672,9 @@ function openFocusInspector(udid) {
       if (badge) {
         if (status.transport === "webrtc") {
           badge.textContent = "WebRTC · 30fps";
+          badge.className = "stream-badge transport-webrtc";
+        } else if (status.transport === "ws-h264") {
+          badge.textContent = "H.264 · 30fps";
           badge.className = "stream-badge transport-webrtc";
         } else if (status.transport === "live-frames") {
           badge.textContent = "Live · HD";
