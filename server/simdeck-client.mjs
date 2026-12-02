@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { ConcurrencyGate } from "./concurrency-gate.mjs";
 
 export const SIMDECK_URL = process.env.SIMDECK_URL || "http://127.0.0.1:4310";
 
@@ -333,6 +334,30 @@ export function buildControlSocketUrl(baseUrl, udid, token = null) {
   return parsed.toString();
 }
 
+// SimDeck 0.2.1 takes native accessibility snapshots one at a time (~0.4s each on ashvin-mac) and
+// gives up on a request 8s after receiving it. Sixteen at once therefore queue inside SimDeck
+// (p50 4.1s, p95 6.7s) and, on a busy host, the late ones come back as empty trees. Holding the
+// queue here instead costs no throughput (all 16 still take ~7s) but each admitted request answers
+// in under a second (p50 0.85s at 2, 0.43s at 1) and stays far away from SimDeck's timeout.
+const ACCESSIBILITY_CONCURRENCY = 2;
+
+/**
+ * Adapts a SimGrid action payload to SimDeck 0.2.1's schema. SimGrid's API documents swipes as
+ * fromX/fromY -> toX/toY (normalized 0..1); SimDeck rejects those with HTTP 400 and requires
+ * startX/startY/endX/endY. Fields already in SimDeck's form win.
+ */
+export function toSimDeckActionPayload(payload) {
+  if (!payload || (payload.action ?? payload.type) !== "swipe") return payload;
+  const { fromX, fromY, toX, toY, ...rest } = payload;
+  return {
+    ...rest,
+    startX: rest.startX ?? fromX,
+    startY: rest.startY ?? fromY,
+    endX: rest.endX ?? toX,
+    endY: rest.endY ?? toY,
+  };
+}
+
 export class SimDeckClient {
   constructor(options = {}) {
     const autoDiscover = options.autoDiscover ?? (options.mode === "live");
@@ -354,6 +379,7 @@ export class SimDeckClient {
         ? options.token || null
         : process.env.SIMDECK_TOKEN || discovered.token || null;
     this.timeoutMs = options.timeoutMs ?? 15000;
+    this.accessibilityGate = new ConcurrencyGate(ACCESSIBILITY_CONCURRENCY);
   }
 
   /**
@@ -521,7 +547,7 @@ export class SimDeckClient {
   async postAction(udid, actionPayload) {
     return this._request(`/api/simulators/${encodeURIComponent(udid)}/action`, {
       method: "POST",
-      body: actionPayload,
+      body: toSimDeckActionPayload(actionPayload),
     });
   }
 
@@ -535,10 +561,12 @@ export class SimDeckClient {
   }
 
   async getAccessibilityTree(udid, queryParams = {}) {
-    return this._request(`/api/simulators/${encodeURIComponent(udid)}/accessibility-tree`, {
-      method: "GET",
-      query: queryParams,
-    });
+    return this.accessibilityGate.run(() =>
+      this._request(`/api/simulators/${encodeURIComponent(udid)}/accessibility-tree`, {
+        method: "GET",
+        query: queryParams,
+      })
+    );
   }
 
   async installAppPath(udid, appPath) {

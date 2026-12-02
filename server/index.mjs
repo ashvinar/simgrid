@@ -599,7 +599,7 @@ export function createServer(options = {}) {
 
     if (method === "GET" && pathname === "/api/v1/pool") {
       const snapshot = await sessionManager.getPoolSnapshot();
-      sendJson(res, 200, snapshot);
+      sendJson(res, 200, { ...snapshot, streams: h264Bridge.getStats() });
       return;
     }
 
@@ -928,9 +928,10 @@ export function createServer(options = {}) {
       const udid = decodeURIComponent(h264Match[1]);
       const profile = urlObj.searchParams.get("profile") || "low";
       const fps = Number(urlObj.searchParams.get("fps") || 20);
+      const videoCodec = urlObj.searchParams.get("codec");
       wss.handleUpgrade(req, socket, head, (clientWs) => {
         if (currentMode === "live") {
-          h264Bridge.attachViewer(udid, clientWs, { profile, fps });
+          h264Bridge.attachViewer(udid, clientWs, { profile, fps, videoCodec });
         } else {
           clientWs.send(JSON.stringify({ type: "status", state: "mock", mockMode: true, udid }));
           clientWs.close(1000, "Mock mode");

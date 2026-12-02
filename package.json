@@ -7,10 +7,11 @@
   "scripts": {
     "start": "node server/index.mjs",
     "start:mock": "SIMGRID_MODE=mock node server/index.mjs",
-    "test": "node --test test/simgrid.test.mjs",
+    "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "demo": "node scripts/choreo-16.mjs",
-    "demo:loop": "node scripts/choreo-16.mjs --loop"
+    "demo:loop": "node scripts/choreo-16.mjs --loop",
+    "bench": "node scripts/bench-live.mjs"
   },
   "dependencies": {
     "werift": "^0.29.2",

@@ -7,8 +7,14 @@
  * synchronized swipes, accessibility-tree + screenshot probes), and reports live host telemetry.
  *
  * Usage:
- *   node scripts/choreo-16.mjs [--loop] [--fast] [--url http://127.0.0.1:8787] [--api-key <key>]
+ *   node scripts/choreo-16.mjs [--loop | --rounds N] [--fast] [--json out.json]
+ *        [--url http://127.0.0.1:8787] [--api-key <key>]
+ *
+ * --json rewrites a latency report (per-stage p50/p95/max over every round so far) after each round.
  */
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+
 
 const args = process.argv.slice(2);
 function getFlag(name, fallback = null) {
@@ -17,7 +23,9 @@ function getFlag(name, fallback = null) {
   const eq = args.find((a) => a.startsWith(`${name}=`));
   return eq ? eq.slice(name.length + 1) : fallback;
 }
-const LOOP = args.includes("--loop");
+const ROUNDS = Number(getFlag("--rounds", 0)) || 0;
+const LOOP = args.includes("--loop") && !ROUNDS;
+const JSON_OUT = getFlag("--json");
 const FAST = args.includes("--fast");
 const KEEP_LEASES = args.includes("--keep-leases");
 const BASE_URL = (getFlag("--url") || process.env.SIMGRID_URL || "http://127.0.0.1:8787").replace(/\/+$/, "");
@@ -41,7 +49,9 @@ const TENANT_WORKLOADS = [
   { owner: "replit", action: { action: "openUrl", url: "https://wikipedia.org" }, label: "wikipedia.org" },
   // Cohort 4: Autonomous iOS Agents (native iOS apps)
   { owner: "claude-agent", action: { action: "launch", bundleId: "com.apple.Preferences" }, label: "Settings" },
-  { owner: "claude-agent", action: { action: "launch", bundleId: "com.apple.Maps" }, label: "Maps" },
+  // Not Maps: on the simslim runtime it spins reconnecting to the navigation service and logs
+  // ~17k lines/s, which costs ~3.5 cores in Maps + diagnosticd (see BENCHMARK_LIVE.md).
+  { owner: "claude-agent", action: { action: "launch", bundleId: "com.apple.mobilecal" }, label: "Calendar" },
   { owner: "claude-agent", action: { action: "launch", bundleId: "com.apple.MobileAddressBook" }, label: "Contacts" },
   { owner: "claude-agent", action: { action: "launch", bundleId: "com.apple.reminders" }, label: "Reminders" },
 ];
@@ -97,19 +107,60 @@ async function printTelemetry(tag) {
   }
 }
 
-async function runParallel(sessions, fn) {
+// stage name -> every per-simulator latency (ms) recorded so far, plus failure count
+const stageStats = new Map();
+const runStartedAt = new Date().toISOString();
+let roundsCompleted = 0;
+
+async function writeReport() {
+  if (!JSON_OUT) return;
+  const stages = {};
+  for (const [name, st] of stageStats) {
+    stages[name] = {
+      samples: st.latencies.length,
+      failed: st.failed,
+      p50Ms: percentile(st.latencies, 50),
+      p95Ms: percentile(st.latencies, 95),
+      maxMs: st.latencies.length ? Math.max(...st.latencies) : 0,
+      wallMs: { p50: percentile(st.walls, 50), max: st.walls.length ? Math.max(...st.walls) : 0 },
+      errors: st.errors,
+    };
+  }
+  const report = {
+    startedAt: runStartedAt,
+    updatedAt: new Date().toISOString(),
+    url: BASE_URL,
+    simulators: activeSessions.length,
+    rounds: roundsCompleted,
+    fast: FAST,
+    stages,
+  };
+  await mkdir(path.dirname(path.resolve(JSON_OUT)), { recursive: true });
+  await writeFile(JSON_OUT, `${JSON.stringify(report, null, 2)}\n`);
+}
+
+async function runParallel(stage, sessions, fn) {
   const started = performance.now();
   const settled = await Promise.allSettled(
     sessions.map(async (s, i) => {
       const t0 = performance.now();
       const res = await fn(s, i);
-      return { name: s.name, ms: Math.round(performance.now() - t0), res };
+      // Prefer the request's own latency: wall time would include a stage's deliberate stagger.
+      return { name: s.name, ms: res?.ms ?? Math.round(performance.now() - t0), res };
     })
   );
   const totalMs = Math.round(performance.now() - started);
   const ok = settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
   const fail = settled.filter((r) => r.status === "rejected").map((r) => r.reason?.message || String(r.reason));
   const latencies = ok.map((x) => x.ms);
+  const st = stageStats.get(stage) || { latencies: [], walls: [], failed: 0, errors: [] };
+  st.latencies.push(...latencies);
+  st.walls.push(totalMs);
+  st.failed += fail.length;
+  for (const msg of fail) {
+    if (st.errors.length < 5 && !st.errors.includes(msg)) st.errors.push(msg);
+  }
+  stageStats.set(stage, st);
   return {
     totalMs,
     succeeded: ok.length,
@@ -150,7 +201,8 @@ process.on("SIGTERM", async () => {
 async function main() {
   console.log("==================================================================");
   console.log("  SimGrid — All-16 Live iPhone Fleet Choreography & Stress Runner");
-  console.log(`  Target: ${BASE_URL} | Mode: ${LOOP ? "CONTINUOUS LOOP" : "SINGLE PASS"}${FAST ? " (FAST)" : ""}`);
+  const modeLabel = LOOP ? "CONTINUOUS LOOP" : ROUNDS > 1 ? `${ROUNDS} ROUNDS` : "SINGLE PASS";
+  console.log(`  Target: ${BASE_URL} | Mode: ${modeLabel}${FAST ? " (FAST)" : ""}`);
   console.log("==================================================================");
 
   const { data: pool } = await api("/api/v1/pool");
@@ -206,7 +258,7 @@ async function main() {
 
     // Stage 1: Home + Diagonal Dark/Light Ripple Wave across all 16
     console.log("[stage 1/5] Parallel Home + Dark/Light diagonal wave across all 16...");
-    const homeRes = await runParallel(activeSessions, (s) =>
+    const homeRes = await runParallel("home", activeSessions, (s) =>
       api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
         body: JSON.stringify({ action: "home" }),
@@ -215,7 +267,7 @@ async function main() {
     console.log(`  home -> ${homeRes.succeeded}/${activeSessions.length} ok (wall=${homeRes.totalMs}ms, p50=${homeRes.p50}ms, p95=${homeRes.p95}ms)`);
     await pause(800);
 
-    const waveRes = await runParallel(activeSessions, async (s, i) => {
+    const waveRes = await runParallel("toggleAppearance", activeSessions, async (s, i) => {
       await sleep(i * (FAST ? 45 : 90));
       return api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
@@ -227,7 +279,7 @@ async function main() {
 
     // Stage 2: Parallel Multi-Tenant App & URL Launches on all 16
     console.log("[stage 2/5] Launching distinct web & native iOS apps across all 16 (Rork / Vibecode / Replit / Agents)...");
-    const launchRes = await runParallel(activeSessions, (s) =>
+    const launchRes = await runParallel("launchOrOpenUrl", activeSessions, (s) =>
       api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
         body: JSON.stringify(s.spec.action),
@@ -241,7 +293,7 @@ async function main() {
 
     // Stage 3: Synchronized Scroll/Swipe Dance across all 16
     console.log("[stage 3/5] Synchronized scroll-down + scroll-up choreography on all 16...");
-    const swipeDown = await runParallel(activeSessions, (s) =>
+    const swipeDown = await runParallel("swipe", activeSessions, (s) =>
       api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
         body: JSON.stringify({
@@ -255,9 +307,10 @@ async function main() {
       })
     );
     console.log(`  swipe up (scroll down) -> ${swipeDown.succeeded}/${activeSessions.length} ok (wall=${swipeDown.totalMs}ms, p50=${swipeDown.p50}ms)`);
+    if (swipeDown.errors.length) console.log(`  notes: ${swipeDown.errors.join(" | ")}`);
     await pause(1400);
 
-    const swipeUp = await runParallel(activeSessions, (s) =>
+    const swipeUp = await runParallel("swipe", activeSessions, (s) =>
       api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
         body: JSON.stringify({
@@ -275,20 +328,26 @@ async function main() {
 
     // Stage 4: Parallel AI-Agent Accessibility Tree + Heartbeat Probe across all 16
     console.log("[stage 4/5] Parallel AI-agent accessibility-tree + heartbeat sweep on all 16...");
-    const axRes = await runParallel(activeSessions, async (s) => {
+    const axRes = await runParallel("accessibilityTree", activeSessions, async (s) => {
       await api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/heartbeat`, {
         method: "POST",
         body: JSON.stringify({ ttlSeconds: 1800 }),
       });
-      return api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/accessibility-tree?maxDepth=3`);
+      const tree = await api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/accessibility-tree?maxDepth=3`);
+      // SimDeck answers 200 with no roots when its native AX snapshot times out; that is a failed probe.
+      if (tree.data?.fallbackReason && !tree.data?.roots?.length) {
+        throw new Error(`accessibility-tree empty: ${tree.data.fallbackReason}`);
+      }
+      return tree;
     });
     console.log(`  a11y + heartbeat -> ${axRes.succeeded}/${activeSessions.length} ok (wall=${axRes.totalMs}ms, p50=${axRes.p50}ms, p95=${axRes.p95}ms)`);
+    if (axRes.errors.length) console.log(`  notes: ${axRes.errors.join(" | ")}`);
     await printTelemetry(`r${round}-peak`);
     await pause(1200);
 
     // Stage 5: Reverse Appearance Ripple + Home
     console.log("[stage 5/5] Reverse appearance wave + SpringBoard Home across all 16...");
-    await runParallel(activeSessions, async (s, i) => {
+    await runParallel("toggleAppearance", activeSessions, async (s, i) => {
       await sleep((activeSessions.length - 1 - i) * (FAST ? 40 : 80));
       return api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
@@ -297,18 +356,20 @@ async function main() {
     });
     await pause(900);
 
-    await runParallel(activeSessions, (s) =>
+    await runParallel("home", activeSessions, (s) =>
       api(`/api/v1/sessions/${encodeURIComponent(s.sessionId)}/action`, {
         method: "POST",
         body: JSON.stringify({ action: "home" }),
       })
     );
     await printTelemetry(`r${round}-end`);
+    roundsCompleted = round;
+    await writeReport();
 
-    if (LOOP && !stopping) {
+    if ((LOOP || round < ROUNDS) && !stopping) {
       await pause(1800);
     }
-  } while (LOOP && !stopping);
+  } while ((LOOP || round < ROUNDS) && !stopping);
 
   await releaseAll();
   console.log("\n[done] 16-iPhone choreography complete.");

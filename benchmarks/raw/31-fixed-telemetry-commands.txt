@@ -1,0 +1,334 @@
+$ curl -s http://127.0.0.1:8787/api/v1/pool | jq "{mode, host, summary, economics}"
+{
+  "mode": "live",
+  "host": {
+    "source": "macos-live",
+    "hostname": "Mac-CQ34956756",
+    "instanceType": "m5-pro-64g",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpus": 18,
+    "hostRamGb": 64,
+    "ramUsedGb": 51.36,
+    "ramFreeGb": 12.64,
+    "ramFreePercent": 19.8,
+    "ramUsedPercent": 80.2,
+    "cpuUserPercent": 39.2,
+    "cpuSysPercent": 35.9,
+    "cpuIdlePercent": 24.9,
+    "cpuUsedPercent": 75.1,
+    "swapMb": 34.8,
+    "headroomGb": 12.64,
+    "uptimeSeconds": 377955,
+    "loadAvg": [
+      32.17,
+      30.37,
+      36.18
+    ],
+    "timestamp": "2026-12-02T06:20:19.177Z",
+    "simFootprintGb": 22.04
+  },
+  "summary": {
+    "total": 16,
+    "booted": 16,
+    "leased": 16,
+    "idle": 0,
+    "activeSessions": 16,
+    "totalSimMinutesServed": 37.5198
+  },
+  "economics": {
+    "hostHourlyUsd": 1,
+    "costPerSimHourUsd": 0.0625,
+    "costPerSimMinUsd": 0.0010417,
+    "appetizeCostPerSimMinUsd": 0.06,
+    "limrunCostPerSimMinUsd": 0.08,
+    "savingsMultiplierVsAppetize": 57.6,
+    "savingsMultiplierVsLimrun": 76.8,
+    "totalSimMinutesServed": 37.5198
+  }
+}
+
+$ curl -s http://127.0.0.1:4310/api/metrics | jq "{active_streams, frames_dropped_server, latest_first_frame_ms, encoders}"   # encoders trimmed to the fields below
+{
+  "active_streams": 16,
+  "frames_dropped_server": 2392,
+  "latest_first_frame_ms": 0,
+  "encoders": [
+    {
+      "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 113,
+      "averageEncodeLatencyUs": 1329.8361562847815,
+      "averageEncoderLoadPercent": 1.9947442607058687,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 107,
+      "averageEncodeLatencyUs": 2381.962320740133,
+      "averageEncoderLoadPercent": 3.5729256164821166,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 104,
+      "averageEncodeLatencyUs": 2204.4420743826954,
+      "averageEncoderLoadPercent": 3.3066465783411516,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 107,
+      "averageEncodeLatencyUs": 2329.5183760047003,
+      "averageEncoderLoadPercent": 3.494260092706587,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 126,
+      "averageEncodeLatencyUs": 1968.9949876488383,
+      "averageEncoderLoadPercent": 2.9534777140846873,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 121,
+      "averageEncodeLatencyUs": 2464.51314938431,
+      "averageEncoderLoadPercent": 3.696751240320263,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 105,
+      "averageEncodeLatencyUs": 1495.602457309613,
+      "averageEncoderLoadPercent": 2.243392469002075,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 127,
+      "averageEncodeLatencyUs": 2118.788651441028,
+      "averageEncoderLoadPercent": 3.1781670863261104,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 97,
+      "averageEncodeLatencyUs": 2254.8485128595057,
+      "averageEncoderLoadPercent": 3.3822558580099686,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 108,
+      "averageEncodeLatencyUs": 1990.0044462223625,
+      "averageEncoderLoadPercent": 2.9849917443748213,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 125,
+      "averageEncodeLatencyUs": 2249.807418734119,
+      "averageEncoderLoadPercent": 3.3746942546299055,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 119,
+      "averageEncodeLatencyUs": 1736.1501161596482,
+      "averageEncoderLoadPercent": 2.6042121531787066,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 87,
+      "averageEncodeLatencyUs": 1684.180617243378,
+      "averageEncoderLoadPercent": 2.5262582945735943,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 126,
+      "averageEncodeLatencyUs": 1563.4203798757055,
+      "averageEncoderLoadPercent": 2.345118844219337,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+      "encoderMode": "auto",
+      "activeEncoderMode": "auto",
+      "encoderId": "automatic",
+      "hardwareAccelerated": true,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 109,
+      "averageEncodeLatencyUs": 9203.876751018533,
+      "averageEncoderLoadPercent": 3.4514365244493277,
+      "localStreamTargetFps": 15
+    },
+    {
+      "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+      "encoderMode": "auto",
+      "activeEncoderMode": "software",
+      "encoderId": "org.videolan.x264",
+      "hardwareAccelerated": false,
+      "overloadState": "nominal",
+      "overloaded": false,
+      "overloadEvents": 114,
+      "averageEncodeLatencyUs": 2455.087974685161,
+      "averageEncoderLoadPercent": 3.682613548959997,
+      "localStreamTargetFps": 15
+    }
+  ]
+}
+
+$ top -l 2 -n 15 -o cpu   (second sample)
+Processes: 1929 total, 41 running, 1888 sleeping, 7823 threads 
+2026/12/01 22:20:25
+Load Avg: 34.41, 30.86, 36.28 
+CPU usage: 17.94% user, 17.94% sys, 64.11% idle 
+SharedLibs: 858M resident, 56M data, 282M linkedit.
+MemRegions: 130 total, 4288K resident, 766M private, 4396M shared.
+PhysMem: 60G used (7121M wired, 29G compressor), 3317M unused.
+VM: 841T vsize, 57G framework vsize, 261(0) swapins, 2224(0) swapouts.
+Networks: packets: 85865426/101G in, 35138811/10G out.
+Disks: 4284857/408G read, 3502120/171G written.
+
+PID    COMMAND          %CPU MEM    #TH    
+306    audiomxd         63.9 5344K  4/1    
+9517   simdeck-bin-darw 52.9 226M+  434/2  
+40     configd          40.2 7088K+ 10     
+0      kernel_task      30.4 41M+   1110/18
+98686  diagnosticd      15.7 6770K- 10     
+98876  diagnosticd      15.2 7266K- 8      
+98368  diagnosticd      14.7 6002K- 8      
+98306  diagnosticd      13.6 6514K- 9      
+98530  diagnosticd      13.4 6722K- 9      
+98812  diagnosticd      13.1 7090K- 9      
+14919  top              11.4 10M+   1/1    
+88131  com.apple.CoreSi 10.4 25M    18     
+98448  diagnosticd      8.6  6066K- 8      
+4593   node             8.2  141M-  12/1   
+98628  diagnosticd      7.8  6706K- 9      
+
+$ vm_stat
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                   212519.
+Pages active:                                 768338.
+Pages inactive:                               821020.
+Pages speculative:                               345.
+Pages throttled:                                   0.
+Pages wired down:                             449897.
+Pages purgeable:                              120314.
+"Translation faults":                    24239021050.
+Pages copy-on-write:                        51928957.
+Pages zero filled:                       24365602374.
+Pages reactivated:                           5645071.
+Pages purged:                               40822170.
+File-backed pages:                            492947.
+Anonymous pages:                             1096756.
+Pages stored in compressor:                  2556574.
+Pages occupied by compressor:                1892410.
+Decompressions:                             16344864.
+Compressions:                               20940066.
+Pageins:                                    21899603.
+Pageouts:                                        713.
+Swapins:                                         261.
+Swapouts:                                       2224.
+Pages tagged:                                 153045.
+Pages tagged resident:                         92296.
+Pages tagged compressed:                       60749.
+Pages tag-storage:                            131072.
+Pages tag-storage holding tags:                 4795.
+Pages tag-storage free:                          121.
+Pages tag-storage non-tag pageable:           126031.
+Pages tag-storage non-tag wired:                  11.
+Bytes of compressed tags:                    7003968.
+Tagged compressions:                          193952.
+Tagged decompressions:                         74286.
+
+$ sysctl vm.swapusage
+vm.swapusage: total = 1024.00M  used = 34.75M  free = 989.25M  (encrypted)

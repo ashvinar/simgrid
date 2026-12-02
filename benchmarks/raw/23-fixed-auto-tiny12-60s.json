@@ -1,0 +1,2074 @@
+{
+  "label": "fixed-auto-tiny12",
+  "startedAt": "2026-12-02T06:08:23.628Z",
+  "config": {
+    "url": "http://127.0.0.1:8787",
+    "simdeck": "http://127.0.0.1:4310",
+    "profile": "tiny",
+    "fps": 12,
+    "codec": "auto",
+    "durationSeconds": 60,
+    "stallGapMs": 500
+  },
+  "pool": {
+    "mode": "live",
+    "summary": {
+      "total": 16,
+      "booted": 16,
+      "leased": 16,
+      "idle": 0,
+      "activeSessions": 16,
+      "totalSimMinutesServed": 82.8998
+    }
+  },
+  "aggregate": {
+    "streamsRequested": 16,
+    "streamsWithVideo": 16,
+    "streamsWithErrors": 1,
+    "fps": {
+      "min": 10.3,
+      "p50": 12.5,
+      "max": 12.8,
+      "total": 197.5
+    },
+    "firstFrameMs": {
+      "p50": 2029,
+      "p95": 8083
+    },
+    "gapP95Ms": {
+      "p50": 197.7,
+      "max": 212.2
+    },
+    "worstGapMs": 3641.4,
+    "stalls": 83,
+    "bridgeReconnects": 1,
+    "totalKbps": 7679.1
+  },
+  "fleetActionBursts": [
+    {
+      "kind": "toggleAppearance",
+      "startS": 11.3,
+      "endS": 13.3,
+      "count": 16
+    },
+    {
+      "kind": "home",
+      "startS": 15.7,
+      "endS": 17.7,
+      "count": 16
+    },
+    {
+      "kind": "home",
+      "startS": 20.5,
+      "endS": 21.5,
+      "count": 16
+    },
+    {
+      "kind": "toggleAppearance",
+      "startS": 22.5,
+      "endS": 24.7,
+      "count": 16
+    },
+    {
+      "kind": "openUrl",
+      "startS": 27.1,
+      "endS": 27.2,
+      "count": 3
+    },
+    {
+      "kind": "openUrl",
+      "startS": 29.3,
+      "endS": 29.3,
+      "count": 3
+    },
+    {
+      "kind": "launch",
+      "startS": 29.4,
+      "endS": 29.4,
+      "count": 2
+    },
+    {
+      "kind": "openUrl",
+      "startS": 29.4,
+      "endS": 29.4,
+      "count": 1
+    },
+    {
+      "kind": "launch",
+      "startS": 29.4,
+      "endS": 29.4,
+      "count": 1
+    },
+    {
+      "kind": "openUrl",
+      "startS": 29.4,
+      "endS": 29.4,
+      "count": 5
+    },
+    {
+      "kind": "launch",
+      "startS": 29.4,
+      "endS": 29.4,
+      "count": 1
+    },
+    {
+      "kind": "swipe",
+      "startS": 36.4,
+      "endS": 37.9,
+      "count": 16
+    },
+    {
+      "kind": "swipe",
+      "startS": 44.1,
+      "endS": 44.9,
+      "count": 16
+    },
+    {
+      "kind": "heartbeat",
+      "startS": 46.1,
+      "endS": 46.1,
+      "count": 16
+    },
+    {
+      "kind": "toggleAppearance",
+      "startS": 58.1,
+      "endS": 59.9,
+      "count": 12
+    }
+  ],
+  "bridge": {
+    "activeStreams": 16,
+    "streams": [
+      {
+        "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 711,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 708,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 719,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 732,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 714,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 714,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 715,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 709,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 707,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 703,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 712,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 717,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 573,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 711,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      },
+      {
+        "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 604,
+        "reconnects": 1,
+        "controlChannel": "open",
+        "lastError": "SimDeck returned HTTP 500 for POST /api/simulators/D955BFF7-1781-4259-8FB6-389BB18A4FA4/webrtc/offer"
+      },
+      {
+        "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+        "state": "streaming",
+        "viewers": 1,
+        "codec": "avc1.42c016",
+        "profile": "tiny",
+        "fps": 12,
+        "videoCodec": "auto",
+        "framesForwarded": 710,
+        "reconnects": 0,
+        "controlChannel": "open",
+        "lastError": null
+      }
+    ]
+  },
+  "simdeck": {
+    "activeStreamsDuring": 16,
+    "window": {
+      "activeStreamsAtEnd": 16,
+      "framesEncoded": 6136,
+      "framesSent": 6136,
+      "framesDroppedServer": 0,
+      "keyframesEncoded": 0,
+      "streamPipelineResets": 0,
+      "latestFirstFrameMs": 0,
+      "encoderModes": {
+        "software": 15,
+        "auto": 1
+      },
+      "encoderIds": {
+        "org.videolan.x264": 15,
+        "automatic": 1
+      },
+      "overloadStates": {
+        "nominal": 16
+      },
+      "overloadEvents": 15,
+      "overBudgetFrames": 74,
+      "encodeFailures": 0,
+      "encoders": [
+        {
+          "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.3,
+          "capturedFps": 49.2,
+          "overloadEvents": 2,
+          "overBudgetFrames": 5,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 5.14,
+          "peakEncodeLatencyMs": 552.82,
+          "averageEncoderLoadPercent": 7.7
+        },
+        {
+          "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.5,
+          "capturedFps": 49.1,
+          "overloadEvents": 1,
+          "overBudgetFrames": 3,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.93,
+          "peakEncodeLatencyMs": 1077.16,
+          "averageEncoderLoadPercent": 7.4
+        },
+        {
+          "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+          "activeEncoderMode": "auto",
+          "encoderId": "automatic",
+          "hardwareAccelerated": true,
+          "overloadState": "nominal",
+          "encodedFps": 13.5,
+          "capturedFps": 34.8,
+          "overloadEvents": 0,
+          "overBudgetFrames": 1,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 14.51,
+          "peakEncodeLatencyMs": 1045.13,
+          "averageEncoderLoadPercent": 5.4
+        },
+        {
+          "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.4,
+          "capturedFps": 114,
+          "overloadEvents": 0,
+          "overBudgetFrames": 4,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.73,
+          "peakEncodeLatencyMs": 1156.59,
+          "averageEncoderLoadPercent": 7.1
+        },
+        {
+          "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.4,
+          "capturedFps": 129.5,
+          "overloadEvents": 1,
+          "overBudgetFrames": 5,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.6,
+          "peakEncodeLatencyMs": 967.41,
+          "averageEncoderLoadPercent": 6.9
+        },
+        {
+          "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.5,
+          "capturedFps": 47.2,
+          "overloadEvents": 2,
+          "overBudgetFrames": 4,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 3.85,
+          "peakEncodeLatencyMs": 1321.57,
+          "averageEncoderLoadPercent": 5.8
+        },
+        {
+          "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 12.9,
+          "capturedFps": 37.8,
+          "overloadEvents": 1,
+          "overBudgetFrames": 5,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.9,
+          "peakEncodeLatencyMs": 969.36,
+          "averageEncoderLoadPercent": 7.3
+        },
+        {
+          "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.4,
+          "capturedFps": 122.1,
+          "overloadEvents": 1,
+          "overBudgetFrames": 6,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.36,
+          "peakEncodeLatencyMs": 1055.12,
+          "averageEncoderLoadPercent": 6.5
+        },
+        {
+          "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.7,
+          "capturedFps": 30.7,
+          "overloadEvents": 0,
+          "overBudgetFrames": 5,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.84,
+          "peakEncodeLatencyMs": 1088.41,
+          "averageEncoderLoadPercent": 7.3
+        },
+        {
+          "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.3,
+          "capturedFps": 144.2,
+          "overloadEvents": 1,
+          "overBudgetFrames": 5,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 4.36,
+          "peakEncodeLatencyMs": 890.29,
+          "averageEncoderLoadPercent": 6.5
+        },
+        {
+          "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.5,
+          "capturedFps": 47,
+          "overloadEvents": 1,
+          "overBudgetFrames": 6,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 5.99,
+          "peakEncodeLatencyMs": 738.39,
+          "averageEncoderLoadPercent": 9
+        },
+        {
+          "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.9,
+          "capturedFps": 38.8,
+          "overloadEvents": 0,
+          "overBudgetFrames": 6,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 5.77,
+          "peakEncodeLatencyMs": 1239.32,
+          "averageEncoderLoadPercent": 8.7
+        },
+        {
+          "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.7,
+          "capturedFps": 29.3,
+          "overloadEvents": 0,
+          "overBudgetFrames": 4,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 3.56,
+          "peakEncodeLatencyMs": 671.91,
+          "averageEncoderLoadPercent": 5.3
+        },
+        {
+          "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.4,
+          "capturedFps": 39.8,
+          "overloadEvents": 2,
+          "overBudgetFrames": 5,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 5.58,
+          "peakEncodeLatencyMs": 1302.29,
+          "averageEncoderLoadPercent": 8.4
+        },
+        {
+          "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.4,
+          "capturedFps": 57.5,
+          "overloadEvents": 2,
+          "overBudgetFrames": 6,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 5.55,
+          "peakEncodeLatencyMs": 1099.8,
+          "averageEncoderLoadPercent": 8.3
+        },
+        {
+          "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+          "activeEncoderMode": "software",
+          "encoderId": "org.videolan.x264",
+          "hardwareAccelerated": false,
+          "overloadState": "nominal",
+          "encodedFps": 13.6,
+          "capturedFps": 138.3,
+          "overloadEvents": 1,
+          "overBudgetFrames": 4,
+          "encodeFailures": 0,
+          "averageEncodeLatencyMs": 5.56,
+          "peakEncodeLatencyMs": 1283.57,
+          "averageEncoderLoadPercent": 8.3
+        }
+      ]
+    },
+    "before": {
+      "timestamp": "2026-12-02T06:08:20.919Z",
+      "active_streams": 16,
+      "frames_encoded": 378305,
+      "frames_sent": 393600,
+      "frames_dropped_server": 2343,
+      "keyframes_encoded": 2260,
+      "keyframe_requests": 1955,
+      "latest_first_frame_ms": 0,
+      "avg_send_queue_depth": 1,
+      "max_send_queue_depth": 0,
+      "stream_pipeline_resets": 415,
+      "encoders": [
+        {
+          "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 91,
+          "overBudgetFrames": 480,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 35809.68286403199,
+          "peakEncodeLatencyUs": 866505,
+          "averageEncoderLoadPercent": 13.42856393119234,
+          "inputFrames": 62606,
+          "outputFrames": 25052,
+          "pendingReplacements": 37533
+        },
+        {
+          "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 80,
+          "overBudgetFrames": 360,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 29832.432687807497,
+          "peakEncodeLatencyUs": 1326549,
+          "averageEncoderLoadPercent": 11.1871063223962,
+          "inputFrames": 50360,
+          "outputFrames": 20726,
+          "pendingReplacements": 29610
+        },
+        {
+          "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 88,
+          "overBudgetFrames": 368,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 35999.23298091969,
+          "peakEncodeLatencyUs": 1100740,
+          "averageEncoderLoadPercent": 13.499644869620536,
+          "inputFrames": 50781,
+          "outputFrames": 20706,
+          "pendingReplacements": 30050
+        },
+        {
+          "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 88,
+          "overBudgetFrames": 399,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 38867.971762994996,
+          "peakEncodeLatencyUs": 942406,
+          "averageEncoderLoadPercent": 14.575416534040452,
+          "inputFrames": 148028,
+          "outputFrames": 22012,
+          "pendingReplacements": 125989
+        },
+        {
+          "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 103,
+          "overBudgetFrames": 439,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 33956.06591068285,
+          "peakEncodeLatencyUs": 1364268,
+          "averageEncoderLoadPercent": 12.733461049200823,
+          "inputFrames": 169730,
+          "outputFrames": 25658,
+          "pendingReplacements": 144043
+        },
+        {
+          "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 96,
+          "overBudgetFrames": 472,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 30891.741179854143,
+          "peakEncodeLatencyUs": 863382,
+          "averageEncoderLoadPercent": 11.5843450207202,
+          "inputFrames": 63652,
+          "outputFrames": 25056,
+          "pendingReplacements": 38569
+        },
+        {
+          "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 86,
+          "overBudgetFrames": 378,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 21740.437047507738,
+          "peakEncodeLatencyUs": 984695,
+          "averageEncoderLoadPercent": 8.152623129699753,
+          "inputFrames": 56573,
+          "outputFrames": 20502,
+          "pendingReplacements": 36048
+        },
+        {
+          "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 103,
+          "overBudgetFrames": 486,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 35285.39958060165,
+          "peakEncodeLatencyUs": 1245878,
+          "averageEncoderLoadPercent": 13.231958682932202,
+          "inputFrames": 82826,
+          "outputFrames": 25703,
+          "pendingReplacements": 57095
+        },
+        {
+          "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 76,
+          "overBudgetFrames": 368,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 28212.983437800052,
+          "peakEncodeLatencyUs": 990239,
+          "averageEncoderLoadPercent": 10.579815890095569,
+          "inputFrames": 53994,
+          "outputFrames": 20163,
+          "pendingReplacements": 33809
+        },
+        {
+          "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 86,
+          "overBudgetFrames": 363,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 36172.43106939756,
+          "peakEncodeLatencyUs": 1328626,
+          "averageEncoderLoadPercent": 13.564593828054944,
+          "inputFrames": 164658,
+          "outputFrames": 22086,
+          "pendingReplacements": 142546
+        },
+        {
+          "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 103,
+          "overBudgetFrames": 461,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 38214.529052925085,
+          "peakEncodeLatencyUs": 829006,
+          "averageEncoderLoadPercent": 14.330376742963193,
+          "inputFrames": 66420,
+          "outputFrames": 24955,
+          "pendingReplacements": 41441
+        },
+        {
+          "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 100,
+          "overBudgetFrames": 445,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 32361.66210755503,
+          "peakEncodeLatencyUs": 1476829,
+          "averageEncoderLoadPercent": 12.135562612520072,
+          "inputFrames": 101298,
+          "outputFrames": 25873,
+          "pendingReplacements": 75404
+        },
+        {
+          "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 73,
+          "overBudgetFrames": 334,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 26585.557937555943,
+          "peakEncodeLatencyUs": 1165332,
+          "averageEncoderLoadPercent": 9.969534378911586,
+          "inputFrames": 50178,
+          "outputFrames": 20108,
+          "pendingReplacements": 30047
+        },
+        {
+          "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 102,
+          "overBudgetFrames": 479,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 37239.56956884284,
+          "peakEncodeLatencyUs": 1263209,
+          "averageEncoderLoadPercent": 13.964768764472243,
+          "inputFrames": 63783,
+          "outputFrames": 25311,
+          "pendingReplacements": 38449
+        },
+        {
+          "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 88,
+          "overBudgetFrames": 431,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 34149.526852667324,
+          "peakEncodeLatencyUs": 863753,
+          "averageEncoderLoadPercent": 12.806008539707546,
+          "inputFrames": 67437,
+          "outputFrames": 25479,
+          "pendingReplacements": 41935
+        },
+        {
+          "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+          "encoderMode": "hardware",
+          "activeEncoderMode": "hardware",
+          "encoderId": "com.apple.videotoolbox.videoencoder.ave.avc",
+          "hardwareAccelerated": true,
+          "targetFps": 15,
+          "overloadState": "nominal",
+          "overloadReason": "within-budget",
+          "overloaded": false,
+          "overloadEvents": 93,
+          "overBudgetFrames": 393,
+          "encodeFailures": 0,
+          "autoSoftwareFallbacks": 0,
+          "averageEncodeLatencyUs": 23583.896308488445,
+          "peakEncodeLatencyUs": 1201179,
+          "averageEncoderLoadPercent": 8.843916896098687,
+          "inputFrames": 155232,
+          "outputFrames": 21692,
+          "pendingReplacements": 133514
+        }
+      ]
+    }
+  },
+  "host": {
+    "before": {
+      "timestamp": "2026-12-02T06:08:23.628Z",
+      "loadAvg": [
+        49.38,
+        42.41,
+        40.97
+      ],
+      "cpu": {
+        "userPercent": 24.86,
+        "sysPercent": 19.19,
+        "idlePercent": 55.93
+      },
+      "processes": {
+        "total": 1924,
+        "threads": 7347
+      },
+      "physMem": {
+        "used": "63G",
+        "wired": "9389M",
+        "compressor": "28G",
+        "unused": "538M"
+      },
+      "vm": {
+        "freeGb": 0.22,
+        "activeGb": 10.97,
+        "inactiveGb": 11.25,
+        "wiredGb": 12.36,
+        "compressorOccupiedGb": 28.42,
+        "storedInCompressorGb": 37.99,
+        "swapins": 229,
+        "swapouts": 2224
+      },
+      "swap": {
+        "totalMb": 1024,
+        "usedMb": 34.75
+      },
+      "simulatorTotals": {
+        "simulators": 16,
+        "processes": 1602,
+        "physFootprintGb": 19.98,
+        "rssGb": 175.36,
+        "cpuPercent": 206.9
+      },
+      "simulators": [
+        {
+          "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+          "name": "SimGrid-01",
+          "processes": 98,
+          "physFootprintMb": 1171.5,
+          "rssMb": 10512.6,
+          "cpuPercent": 6.7
+        },
+        {
+          "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+          "name": "SimGrid-02",
+          "processes": 100,
+          "physFootprintMb": 1172.4,
+          "rssMb": 10749.6,
+          "cpuPercent": 0.8
+        },
+        {
+          "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+          "name": "SimGrid-03",
+          "processes": 101,
+          "physFootprintMb": 1298.5,
+          "rssMb": 11394.9,
+          "cpuPercent": 2.2
+        },
+        {
+          "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+          "name": "SimGrid-04",
+          "processes": 100,
+          "physFootprintMb": 1345.4,
+          "rssMb": 11337,
+          "cpuPercent": 4.8
+        },
+        {
+          "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+          "name": "SimGrid-05",
+          "processes": 101,
+          "physFootprintMb": 1215.3,
+          "rssMb": 11234.2,
+          "cpuPercent": 3.4
+        },
+        {
+          "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+          "name": "SimGrid-06",
+          "processes": 99,
+          "physFootprintMb": 1188.4,
+          "rssMb": 10709.1,
+          "cpuPercent": 2.7
+        },
+        {
+          "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+          "name": "SimGrid-07",
+          "processes": 100,
+          "physFootprintMb": 1368.1,
+          "rssMb": 11460.5,
+          "cpuPercent": 33.3
+        },
+        {
+          "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+          "name": "SimGrid-08",
+          "processes": 101,
+          "physFootprintMb": 1371.5,
+          "rssMb": 11634.4,
+          "cpuPercent": 15.3
+        },
+        {
+          "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+          "name": "SimGrid-09",
+          "processes": 100,
+          "physFootprintMb": 1400.4,
+          "rssMb": 11961.5,
+          "cpuPercent": 8.6
+        },
+        {
+          "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+          "name": "SimGrid-10",
+          "processes": 100,
+          "physFootprintMb": 1366.6,
+          "rssMb": 11517.2,
+          "cpuPercent": 47.6
+        },
+        {
+          "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+          "name": "SimGrid-11",
+          "processes": 100,
+          "physFootprintMb": 1546.9,
+          "rssMb": 11631.6,
+          "cpuPercent": 68.1
+        },
+        {
+          "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+          "name": "SimGrid-12",
+          "processes": 100,
+          "physFootprintMb": 1199.7,
+          "rssMb": 11007.1,
+          "cpuPercent": 5
+        },
+        {
+          "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+          "name": "SimGrid-13",
+          "processes": 101,
+          "physFootprintMb": 1246.7,
+          "rssMb": 11368.2,
+          "cpuPercent": 2.6
+        },
+        {
+          "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+          "name": "SimGrid-14",
+          "processes": 103,
+          "physFootprintMb": 1277.8,
+          "rssMb": 11537.8,
+          "cpuPercent": 0.7
+        },
+        {
+          "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+          "name": "SimGrid-15",
+          "processes": 100,
+          "physFootprintMb": 1152.7,
+          "rssMb": 10806.6,
+          "cpuPercent": 2.9
+        },
+        {
+          "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+          "name": "SimGrid-16",
+          "processes": 98,
+          "physFootprintMb": 1137.7,
+          "rssMb": 10706.5,
+          "cpuPercent": 2.2
+        }
+      ],
+      "topCpuByCommand": [
+        {
+          "command": "simdeck-bin-darw",
+          "processes": 1,
+          "cpuPercent": 79.3,
+          "physFootprintMb": 278
+        },
+        {
+          "command": "diagnosticd",
+          "processes": 17,
+          "cpuPercent": 71.8,
+          "physFootprintMb": 107.9
+        },
+        {
+          "command": "com.apple.WebKit",
+          "processes": 80,
+          "cpuPercent": 67.8,
+          "physFootprintMb": 4330
+        },
+        {
+          "command": "audiomxd",
+          "processes": 1,
+          "cpuPercent": 56.7,
+          "physFootprintMb": 5.2
+        },
+        {
+          "command": "backboardd",
+          "processes": 16,
+          "cpuPercent": 52,
+          "physFootprintMb": 707
+        },
+        {
+          "command": "kernel_task",
+          "processes": 1,
+          "cpuPercent": 42.6,
+          "physFootprintMb": 40
+        },
+        {
+          "command": "configd",
+          "processes": 1,
+          "cpuPercent": 36.2,
+          "physFootprintMb": 6.9
+        },
+        {
+          "command": "SimMetalHost",
+          "processes": 48,
+          "cpuPercent": 36.2,
+          "physFootprintMb": 5078.8
+        },
+        {
+          "command": "SimRenderServer",
+          "processes": 16,
+          "cpuPercent": 27.9,
+          "physFootprintMb": 4104
+        },
+        {
+          "command": "MobileSafari",
+          "processes": 16,
+          "cpuPercent": 15.9,
+          "physFootprintMb": 960
+        },
+        {
+          "command": "top",
+          "processes": 1,
+          "cpuPercent": 8.8,
+          "physFootprintMb": 11
+        },
+        {
+          "command": "CoreSimulatorBri",
+          "processes": 16,
+          "cpuPercent": 6.4,
+          "physFootprintMb": 184
+        },
+        {
+          "command": "logd",
+          "processes": 17,
+          "cpuPercent": 5.6,
+          "physFootprintMb": 136.2
+        },
+        {
+          "command": "SpringBoard",
+          "processes": 16,
+          "cpuPercent": 3.9,
+          "physFootprintMb": 1478
+        },
+        {
+          "command": "coreaudiod",
+          "processes": 1,
+          "cpuPercent": 2.3,
+          "physFootprintMb": 15
+        }
+      ]
+    },
+    "during": {
+      "timestamp": "2026-12-02T06:08:56.144Z",
+      "loadAvg": [
+        68,
+        48.17,
+        43.14
+      ],
+      "cpu": {
+        "userPercent": 23.19,
+        "sysPercent": 21.7,
+        "idlePercent": 55.1
+      },
+      "processes": {
+        "total": 1923,
+        "threads": 8631
+      },
+      "physMem": {
+        "used": "62G",
+        "wired": "8205M",
+        "compressor": "28G",
+        "unused": "1566M"
+      },
+      "vm": {
+        "freeGb": 0.19,
+        "activeGb": 11.8,
+        "inactiveGb": 11.77,
+        "wiredGb": 11.04,
+        "compressorOccupiedGb": 28.44,
+        "storedInCompressorGb": 37.98,
+        "swapins": 229,
+        "swapouts": 2224
+      },
+      "swap": {
+        "totalMb": 1024,
+        "usedMb": 34.75
+      },
+      "simulatorTotals": {
+        "simulators": 16,
+        "processes": 1602,
+        "physFootprintGb": 20.07,
+        "rssGb": 175.25,
+        "cpuPercent": 274.2
+      },
+      "simulators": [
+        {
+          "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+          "name": "SimGrid-01",
+          "processes": 98,
+          "physFootprintMb": 1175.6,
+          "rssMb": 10494.4,
+          "cpuPercent": 8.2
+        },
+        {
+          "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+          "name": "SimGrid-02",
+          "processes": 100,
+          "physFootprintMb": 1177.5,
+          "rssMb": 10736.6,
+          "cpuPercent": 3.2
+        },
+        {
+          "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+          "name": "SimGrid-03",
+          "processes": 101,
+          "physFootprintMb": 1304,
+          "rssMb": 11397,
+          "cpuPercent": 0.3
+        },
+        {
+          "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+          "name": "SimGrid-04",
+          "processes": 100,
+          "physFootprintMb": 1349.2,
+          "rssMb": 11323.9,
+          "cpuPercent": 0.6
+        },
+        {
+          "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+          "name": "SimGrid-05",
+          "processes": 101,
+          "physFootprintMb": 1227.6,
+          "rssMb": 11211.1,
+          "cpuPercent": 1
+        },
+        {
+          "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+          "name": "SimGrid-06",
+          "processes": 99,
+          "physFootprintMb": 1178,
+          "rssMb": 10664,
+          "cpuPercent": 1.6
+        },
+        {
+          "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+          "name": "SimGrid-07",
+          "processes": 100,
+          "physFootprintMb": 1396,
+          "rssMb": 11436,
+          "cpuPercent": 35
+        },
+        {
+          "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+          "name": "SimGrid-08",
+          "processes": 101,
+          "physFootprintMb": 1377.1,
+          "rssMb": 11623.3,
+          "cpuPercent": 53.5
+        },
+        {
+          "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+          "name": "SimGrid-09",
+          "processes": 100,
+          "physFootprintMb": 1429.3,
+          "rssMb": 11971.1,
+          "cpuPercent": 21.9
+        },
+        {
+          "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+          "name": "SimGrid-10",
+          "processes": 100,
+          "physFootprintMb": 1364.9,
+          "rssMb": 11554,
+          "cpuPercent": 65.6
+        },
+        {
+          "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+          "name": "SimGrid-11",
+          "processes": 100,
+          "physFootprintMb": 1551.4,
+          "rssMb": 11624.2,
+          "cpuPercent": 71.6
+        },
+        {
+          "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+          "name": "SimGrid-12",
+          "processes": 100,
+          "physFootprintMb": 1201.6,
+          "rssMb": 11000.3,
+          "cpuPercent": 1.8
+        },
+        {
+          "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+          "name": "SimGrid-13",
+          "processes": 101,
+          "physFootprintMb": 1248.1,
+          "rssMb": 11362.5,
+          "cpuPercent": 3.6
+        },
+        {
+          "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+          "name": "SimGrid-14",
+          "processes": 103,
+          "physFootprintMb": 1277.4,
+          "rssMb": 11528,
+          "cpuPercent": 2.6
+        },
+        {
+          "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+          "name": "SimGrid-15",
+          "processes": 100,
+          "physFootprintMb": 1156,
+          "rssMb": 10817.1,
+          "cpuPercent": 1.9
+        },
+        {
+          "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+          "name": "SimGrid-16",
+          "processes": 98,
+          "physFootprintMb": 1138.8,
+          "rssMb": 10715.6,
+          "cpuPercent": 1.8
+        }
+      ],
+      "topCpuByCommand": [
+        {
+          "command": "diagnosticd",
+          "processes": 17,
+          "cpuPercent": 115.1,
+          "physFootprintMb": 111.1
+        },
+        {
+          "command": "com.apple.WebKit",
+          "processes": 80,
+          "cpuPercent": 80.4,
+          "physFootprintMb": 4378
+        },
+        {
+          "command": "simdeck-bin-darw",
+          "processes": 1,
+          "cpuPercent": 66.6,
+          "physFootprintMb": 169
+        },
+        {
+          "command": "backboardd",
+          "processes": 16,
+          "cpuPercent": 65.3,
+          "physFootprintMb": 707
+        },
+        {
+          "command": "audiomxd",
+          "processes": 1,
+          "cpuPercent": 60.8,
+          "physFootprintMb": 5.2
+        },
+        {
+          "command": "SimMetalHost",
+          "processes": 48,
+          "cpuPercent": 47.8,
+          "physFootprintMb": 4731.8
+        },
+        {
+          "command": "configd",
+          "processes": 1,
+          "cpuPercent": 39.1,
+          "physFootprintMb": 6.9
+        },
+        {
+          "command": "kernel_task",
+          "processes": 1,
+          "cpuPercent": 37.7,
+          "physFootprintMb": 40
+        },
+        {
+          "command": "SimRenderServer",
+          "processes": 16,
+          "cpuPercent": 34.3,
+          "physFootprintMb": 3849
+        },
+        {
+          "command": "MobileSafari",
+          "processes": 16,
+          "cpuPercent": 20,
+          "physFootprintMb": 973
+        },
+        {
+          "command": "top",
+          "processes": 1,
+          "cpuPercent": 10.3,
+          "physFootprintMb": 11
+        },
+        {
+          "command": "logd",
+          "processes": 17,
+          "cpuPercent": 7.6,
+          "physFootprintMb": 137.4
+        },
+        {
+          "command": "CoreSimulatorBri",
+          "processes": 16,
+          "cpuPercent": 7.3,
+          "physFootprintMb": 184
+        },
+        {
+          "command": "node",
+          "processes": 3,
+          "cpuPercent": 7.1,
+          "physFootprintMb": 211
+        },
+        {
+          "command": "SpringBoard",
+          "processes": 16,
+          "cpuPercent": 5.9,
+          "physFootprintMb": 1482
+        }
+      ]
+    }
+  },
+  "streams": [
+    {
+      "udid": "2E1AEA96-FCD7-450B-91CB-88B0DFFBC3AF",
+      "name": "SimGrid-01",
+      "wsOpenMs": 4,
+      "configMs": 1652,
+      "firstFrameMs": 1653,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 726,
+      "keyframes": 1,
+      "bytes": 3025214,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.1,
+        29.3,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.4,
+      "kbps": 414.8,
+      "gapMs": {
+        "p50": 71,
+        "p95": 195.8,
+        "p99": 384.2,
+        "max": 1883.1
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "1834F4BD-E68C-4E70-8FA7-3AA44639742B",
+      "name": "SimGrid-02",
+      "wsOpenMs": 6,
+      "configMs": 1654,
+      "firstFrameMs": 1654,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 724,
+      "keyframes": 1,
+      "bytes": 3786638,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.1,
+        29.3,
+        35.8,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.4,
+      "kbps": 519.2,
+      "gapMs": {
+        "p50": 71.9,
+        "p95": 198.5,
+        "p99": 382.1,
+        "max": 1687.2
+      },
+      "stalls": 6
+    },
+    {
+      "udid": "0CE6C4E6-D3A5-4C30-B143-8DCB97C53FF5",
+      "name": "SimGrid-03",
+      "wsOpenMs": 9,
+      "configMs": 1657,
+      "firstFrameMs": 1657,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 734,
+      "keyframes": 1,
+      "bytes": 3247932,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.3,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.6,
+      "kbps": 445.4,
+      "gapMs": {
+        "p50": 69.8,
+        "p95": 195.4,
+        "p99": 413.3,
+        "max": 1950.3
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "511E886F-6FE1-4E47-AE92-15085C756151",
+      "name": "SimGrid-04",
+      "wsOpenMs": 12,
+      "configMs": 1662,
+      "firstFrameMs": 1662,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 748,
+      "keyframes": 1,
+      "bytes": 2716757,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.1,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.8,
+      "kbps": 372.6,
+      "gapMs": {
+        "p50": 68.1,
+        "p95": 195,
+        "p99": 356,
+        "max": 1710.1
+      },
+      "stalls": 4
+    },
+    {
+      "udid": "467BF791-A0EE-4E1C-98B5-DDCAB107C264",
+      "name": "SimGrid-05",
+      "wsOpenMs": 15,
+      "configMs": 1672,
+      "firstFrameMs": 1672,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 729,
+      "keyframes": 1,
+      "bytes": 4332581,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.1,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.5,
+      "kbps": 594.3,
+      "gapMs": {
+        "p50": 70.6,
+        "p95": 197,
+        "p99": 421.9,
+        "max": 1713.4
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "1033F9E0-4DF5-43B0-98F4-99CE93494012",
+      "name": "SimGrid-06",
+      "wsOpenMs": 16,
+      "configMs": 1667,
+      "firstFrameMs": 1667,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 730,
+      "keyframes": 1,
+      "bytes": 4066429,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        16.7,
+        17.3,
+        27.4,
+        29.1,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.5,
+      "kbps": 557.7,
+      "gapMs": {
+        "p50": 70.9,
+        "p95": 198.9,
+        "p99": 382.2,
+        "max": 1686.4
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "AAF85633-30CF-4B5A-979C-6CBCFE368206",
+      "name": "SimGrid-07",
+      "wsOpenMs": 17,
+      "configMs": 1723,
+      "firstFrameMs": 1723,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 730,
+      "keyframes": 1,
+      "bytes": 6511095,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.3,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.5,
+      "kbps": 893.8,
+      "gapMs": {
+        "p50": 71.9,
+        "p95": 196.4,
+        "p99": 351.8,
+        "max": 1963.6
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "BCA4064E-B0C5-426E-B9CE-F86CB7AB6158",
+      "name": "SimGrid-08",
+      "wsOpenMs": 18,
+      "configMs": 1670,
+      "firstFrameMs": 1670,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 724,
+      "keyframes": 1,
+      "bytes": 3842577,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.4,
+      "kbps": 527,
+      "gapMs": {
+        "p50": 71.2,
+        "p95": 196.4,
+        "p99": 370.6,
+        "max": 1643.2
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "60AFAAAA-7DBE-424A-9F80-B29DF21287DA",
+      "name": "SimGrid-09",
+      "wsOpenMs": 19,
+      "configMs": 2119,
+      "firstFrameMs": 2119,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 722,
+      "keyframes": 1,
+      "bytes": 2230378,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.1,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.5,
+      "kbps": 308.3,
+      "gapMs": {
+        "p50": 72.6,
+        "p95": 190.6,
+        "p99": 348.1,
+        "max": 1709.2
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "BC277B34-4BEF-4FB7-AB6C-2B7B22FA9636",
+      "name": "SimGrid-10",
+      "wsOpenMs": 20,
+      "configMs": 2217,
+      "firstFrameMs": 2217,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 718,
+      "keyframes": 1,
+      "bytes": 6603287,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.1,
+        29.3,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.4,
+      "kbps": 914.3,
+      "gapMs": {
+        "p50": 71.5,
+        "p95": 198.6,
+        "p99": 373.7,
+        "max": 1882.6
+      },
+      "stalls": 5
+    },
+    {
+      "udid": "2C62F064-41DF-478F-8D4C-FCCD4A367746",
+      "name": "SimGrid-11",
+      "wsOpenMs": 20,
+      "configMs": 2120,
+      "firstFrameMs": 2120,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 727,
+      "keyframes": 1,
+      "bytes": 4940162,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.5,
+      "kbps": 682.8,
+      "gapMs": {
+        "p50": 70.4,
+        "p95": 197.9,
+        "p99": 354.9,
+        "max": 1659.1
+      },
+      "stalls": 4
+    },
+    {
+      "udid": "047F48AA-AD62-4817-A03B-0AF44ED8AC04",
+      "name": "SimGrid-12",
+      "wsOpenMs": 20,
+      "configMs": 2029,
+      "firstFrameMs": 2029,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 732,
+      "keyframes": 1,
+      "bytes": 3044769,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.4,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.6,
+      "kbps": 420.2,
+      "gapMs": {
+        "p50": 69.1,
+        "p95": 197.7,
+        "p99": 377.4,
+        "max": 1950.7
+      },
+      "stalls": 4
+    },
+    {
+      "udid": "70474A01-B4A3-4660-AC51-7E0C865AFE79",
+      "name": "SimGrid-13",
+      "wsOpenMs": 21,
+      "configMs": 2656,
+      "firstFrameMs": 2656,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 589,
+      "keyframes": 3,
+      "bytes": 3116934,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        6.3,
+        9.2,
+        11.8,
+        16.7,
+        17.3,
+        27.4,
+        29.1,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 10.3,
+      "kbps": 434.9,
+      "gapMs": {
+        "p50": 70.8,
+        "p95": 212.2,
+        "p99": 999.6,
+        "max": 3641.4
+      },
+      "stalls": 9
+    },
+    {
+      "udid": "4A331116-5B3B-4D53-8F62-B26A320F05FB",
+      "name": "SimGrid-14",
+      "wsOpenMs": 21,
+      "configMs": 2656,
+      "firstFrameMs": 2656,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 726,
+      "keyframes": 1,
+      "bytes": 387670,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29,
+        35.8,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.6,
+      "kbps": 54.1,
+      "gapMs": {
+        "p50": 68.8,
+        "p95": 196.8,
+        "p99": 368.5,
+        "max": 1651.6
+      },
+      "stalls": 6
+    },
+    {
+      "udid": "D955BFF7-1781-4259-8FB6-389BB18A4FA4",
+      "name": "SimGrid-15",
+      "wsOpenMs": 21,
+      "configMs": 8083,
+      "firstFrameMs": 8083,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 619,
+      "keyframes": 1,
+      "bytes": 2111210,
+      "statuses": [
+        "connecting",
+        "error",
+        "connecting",
+        "streaming"
+      ],
+      "errors": [
+        "SimDeck returned HTTP 500 for POST /api/simulators/D955BFF7-1781-4259-8FB6-389BB18A4FA4/webrtc/offer"
+      ],
+      "stallsAtS": [
+        16.7,
+        17.4,
+        27.4,
+        29.3,
+        42.8,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 11.9,
+      "kbps": 325.3,
+      "gapMs": {
+        "p50": 76.1,
+        "p95": 206.8,
+        "p99": 451.8,
+        "max": 1839.6
+      },
+      "stalls": 6
+    },
+    {
+      "udid": "D5423E2B-4B8E-42B5-8960-B8DA0F343893",
+      "name": "SimGrid-16",
+      "wsOpenMs": 21,
+      "configMs": 2660,
+      "firstFrameMs": 2660,
+      "codec": "avc1.42c016",
+      "width": 330,
+      "height": 720,
+      "frames": 725,
+      "keyframes": 1,
+      "bytes": 1536732,
+      "statuses": [
+        "connecting",
+        "streaming"
+      ],
+      "errors": [],
+      "stallsAtS": [
+        17.3,
+        27.4,
+        29.1,
+        43.4
+      ],
+      "closeCode": 1000,
+      "fps": 12.6,
+      "kbps": 214.4,
+      "gapMs": {
+        "p50": 71.1,
+        "p95": 197.8,
+        "p99": 369.8,
+        "max": 1700.8
+      },
+      "stalls": 4
+    }
+  ]
+}

@@ -1,11 +1,35 @@
 import crypto from "node:crypto";
 import { RTCPeerConnection, useH264 } from "werift";
 import WebSocket from "ws";
+import { ConcurrencyGate } from "./concurrency-gate.mjs";
 
 const ANNEX_B_START_CODE = Buffer.from([0x00, 0x00, 0x00, 0x01]);
 const WS_BACKPRESSURE_LIMIT_BYTES = 256 * 1024;
-const IDLE_TEARDOWN_GRACE_MS = 4000;
+// Keep the loopback peer alive for a while after the last viewer leaves: a reloaded dashboard or a
+// tile scrolled back into view then gets the cached keyframe at once and live video at the next
+// keyframe, instead of paying SimDeck's 2-8s encoder start again.
+const IDLE_TEARDOWN_GRACE_MS = 30000;
 const KEYFRAME_PLI_INTERVAL_MS = 3000;
+const WATCHDOG_INTERVAL_MS = 1000;
+// No delta frame for this long while viewers are attached means the loopback peer is dead: rebuild it.
+const STALL_RECONNECT_MS = 10000;
+const RECONNECT_BASE_DELAY_MS = 500;
+const RECONNECT_MAX_DELAY_MS = 5000;
+// SimDeck holds POST /webrtc/offer open until the simulator's encoder emits its first keyframe and
+// fails it with HTTP 500 after 5s. Starting all 16 encoders at once blew that budget for 5-6 of 16
+// streams on ashvin-mac, so offers are admitted a few at a time. Measured there under load: 4 was
+// the only limit of 1/2/4/8 with no timed-out offers (1-2 queue too long, 8 times out again).
+const MAX_CONCURRENT_OFFERS = 4;
+
+const VIDEO_CODECS = new Set(["auto", "hardware", "software"]);
+
+/** SimDeck encoder selection for bridge streams; anything unrecognised falls back to "auto". */
+export function normalizeVideoCodec(value, fallback = "auto") {
+  const codec = String(value ?? "").toLowerCase().trim();
+  return VIDEO_CODECS.has(codec) ? codec : fallback;
+}
+
+export const DEFAULT_VIDEO_CODEC = normalizeVideoCodec(process.env.SIMGRID_VIDEO_CODEC);
 
 /**
  * Builds an ISO/IEC 14496-15 AVCDecoderConfigurationRecord (avcC) from raw SPS & PPS NALUs
@@ -98,6 +122,21 @@ export class H264RtpDepacketizer {
     this.configVersion = 0;
     this.firstRtpTs = null;
     this.startTimeUs = null;
+    this.timestampOffsetUs = 0;
+    this.lastTimestampUs = 0;
+  }
+
+  /**
+   * Drops partial state from a previous RTP stream. Codec config and its version survive so viewers
+   * are only reconfigured when SPS/PPS really change, and timestamps keep increasing across peers.
+   */
+  reset() {
+    this.currentTimestamp = null;
+    this.auNalus = [];
+    this._resetFu();
+    this.firstRtpTs = null;
+    this.startTimeUs = null;
+    this.timestampOffsetUs = this.lastTimestampUs ? this.lastTimestampUs + 33_333 : 0;
   }
 
   pushRtpPacket(rtpPacket) {
@@ -219,9 +258,11 @@ export class H264RtpDepacketizer {
     }
     const deltaTicks = (rtpTs - this.firstRtpTs) >>> 0;
     const timestampUs =
-      deltaTicks < 90000 * 3600
+      this.timestampOffsetUs +
+      (deltaTicks < 90000 * 3600
         ? Math.round((deltaTicks * 1_000_000) / 90000)
-        : Math.max(0, nowUs - this.startTimeUs);
+        : Math.max(0, nowUs - this.startTimeUs));
+    this.lastTimestampUs = timestampUs;
 
     // For keyframes, include SPS/PPS inside AVCC stream too for extra decoder resilience
     const orderedNalus =
@@ -244,11 +285,13 @@ export class H264RtpDepacketizer {
  * and fans out AVCC H.264 frames over binary WebSockets to 1..N remote browser viewers.
  */
 class SharedUdidStream {
-  constructor({ udid, simdeckClient, profile = "low", fps = 20, onEmpty }) {
+  constructor({ udid, simdeckClient, offerGate, profile = "low", fps = 20, videoCodec = DEFAULT_VIDEO_CODEC, onEmpty }) {
     this.udid = udid;
     this.simdeckClient = simdeckClient;
+    this.offerGate = offerGate;
     this.profile = profile;
     this.fps = fps;
+    this.videoCodec = videoCodec;
     this.onEmpty = onEmpty;
 
     this.viewers = new Map(); // ws -> { sentConfigVersion, waitingForKeyframe }
@@ -263,10 +306,16 @@ class SharedUdidStream {
     this.lastKeyframePacket = null;
     this.lastConfigMsg = null;
     this.teardownTimer = null;
-    this.pliTimer = null;
+    this.watchdogTimer = null;
+    this.retryTimer = null;
     this.connecting = false;
     this.closed = false;
-    this.clientId = `simgrid-bridge-${crypto.randomBytes(6).toString("hex")}`;
+    this.clientId = null;
+    this.failedAttempts = 0;
+    this.reconnects = 0;
+    this.framesForwarded = 0;
+    this.lastProgressAt = 0;
+    this.lastKeyframeRequestAt = 0;
 
     this.depacketizer = new H264RtpDepacketizer((au) => this._handleAccessUnit(au));
   }
@@ -300,10 +349,11 @@ class SharedUdidStream {
     if (this.lastConfigMsg) {
       this._sendJson(ws, this.lastConfigMsg);
       viewerState.sentConfigVersion = this.depacketizer.configVersion;
+      // The cached keyframe gives the viewer an instant picture, but it has not seen the deltas
+      // since then, so it keeps waiting for the next real keyframe before decoding the live stream.
       if (this.lastKeyframePacket && ws.readyState === WebSocket.OPEN) {
         try {
           ws.send(this.lastKeyframePacket, { binary: true });
-          viewerState.waitingForKeyframe = false;
         } catch {}
       }
     }
@@ -342,7 +392,7 @@ class SharedUdidStream {
     ws.on("close", cleanupViewer);
     ws.on("error", cleanupViewer);
 
-    if (!this.pc && !this.connecting) {
+    if (!this.pc && !this.connecting && !this.retryTimer) {
       void this._connectLoopbackWebRTC();
     } else if (this.state === "streaming") {
       this.requestKeyframe();
@@ -354,6 +404,10 @@ class SharedUdidStream {
     this.connecting = true;
     this.state = "connecting";
     this._broadcastJson({ type: "status", state: "connecting", udid: this.udid });
+    // A new id per attempt: SimDeck must never tie this peer to a half-torn-down earlier one.
+    this.clientId = `simgrid-bridge-${crypto.randomBytes(6).toString("hex")}`;
+    this.depacketizer.reset();
+    this._startWatchdog();
 
     try {
       const pc = new RTCPeerConnection({
@@ -399,75 +453,82 @@ class SharedUdidStream {
           this.state = "streaming";
           this._broadcastJson({ type: "status", state: "streaming", udid: this.udid });
           this.requestKeyframe();
-          this._startPliWatchdog();
         } else if (connState === "failed" || connState === "disconnected" || connState === "closed") {
-          if (!this.closed && this.viewers.size > 0) {
-            this.lastError = `Loopback WebRTC ${connState}`;
-            this._broadcastJson({
-              type: "status",
-              state: "error",
-              detail: this.lastError,
-              udid: this.udid,
-            });
-            this._resetPeer();
-            setTimeout(() => {
-              if (!this.closed && this.viewers.size > 0) {
-                void this._connectLoopbackWebRTC();
-              }
-            }, 1500);
-          }
+          this._scheduleReconnect(`Loopback WebRTC ${connState}`);
         }
       });
 
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
+      await this.offerGate.run(async () => {
+        if (this.closed || this.pc !== pc) return;
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
 
-      // Wait briefly for loopback host ICE candidate
-      await this._waitForHostCandidate(pc, 400);
-      if (this.closed || this.pc !== pc) return;
+        // Wait briefly for loopback host ICE candidate
+        await this._waitForHostCandidate(pc, 400);
+        if (this.closed || this.pc !== pc) return;
 
-      const localSdp = pc.localDescription?.sdp || offer.sdp;
-      const answer = await this.simdeckClient.postWebRtcOffer(this.udid, {
-        clientId: this.clientId,
-        type: "offer",
-        sdp: localSdp,
-        streamConfig: {
-          profile: this.profile,
-          fps: this.fps,
-          videoCodec: "auto",
-        },
+        const localSdp = pc.localDescription?.sdp || offer.sdp;
+        const answer = await this.simdeckClient.postWebRtcOffer(this.udid, {
+          clientId: this.clientId,
+          type: "offer",
+          sdp: localSdp,
+          streamConfig: this._streamConfig(),
+        });
+
+        if (this.closed || this.pc !== pc) return;
+        if (!answer?.sdp) {
+          throw new Error(answer?.error?.message || answer?.error || "SimDeck returned no SDP answer");
+        }
+
+        if (answer.video?.width && answer.video?.height) {
+          this.videoWidth = answer.video.width;
+          this.videoHeight = answer.video.height;
+        }
+
+        await pc.setRemoteDescription({
+          type: answer.type || "answer",
+          sdp: answer.sdp,
+        });
       });
 
-      if (this.closed || this.pc !== pc) return;
-      if (!answer?.sdp) {
-        throw new Error(answer?.error?.message || answer?.error || "SimDeck returned no SDP answer");
-      }
-
-      if (answer.video?.width && answer.video?.height) {
-        this.videoWidth = answer.video.width;
-        this.videoHeight = answer.video.height;
-      }
-
-      await pc.setRemoteDescription({
-        type: answer.type || "answer",
-        sdp: answer.sdp,
-      });
-
+      // The stall clock starts once the offer is answered, not while it queued behind other streams.
+      this.lastProgressAt = performance.now();
       // Request initial keyframe shortly after SDP completes
       setTimeout(() => this.requestKeyframe(), 150);
     } catch (err) {
-      this.lastError = err?.message || String(err);
-      this.state = "error";
-      this._broadcastJson({
-        type: "status",
-        state: "error",
-        detail: this.lastError,
-        udid: this.udid,
-      });
-      this._resetPeer();
+      this.connecting = false;
+      this._scheduleReconnect(err?.message || String(err));
     } finally {
       this.connecting = false;
     }
+  }
+
+  _streamConfig() {
+    return { profile: this.profile, fps: this.fps, videoCodec: this.videoCodec };
+  }
+
+  /**
+   * Tears the loopback peer down and rebuilds it with exponential backoff for as long as viewers
+   * are attached. Covers failed offers, ICE/DTLS failures and streams that silently stop.
+   */
+  _scheduleReconnect(reason) {
+    if (this.closed || this.retryTimer) return;
+    this.lastError = reason;
+    this.state = "error";
+    this._broadcastJson({ type: "status", state: "error", detail: reason, udid: this.udid });
+    this._resetPeer();
+    if (this.viewers.size === 0) return;
+
+    this.failedAttempts += 1;
+    this.reconnects += 1;
+    const delayMs = Math.min(RECONNECT_MAX_DELAY_MS, RECONNECT_BASE_DELAY_MS * 2 ** (this.failedAttempts - 1));
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (!this.closed && this.viewers.size > 0) {
+        void this._connectLoopbackWebRTC();
+      }
+    }, delayMs);
+    this.retryTimer.unref?.();
   }
 
   _waitForHostCandidate(pc, timeoutMs) {
@@ -494,25 +555,40 @@ class SharedUdidStream {
     });
   }
 
-  _startPliWatchdog() {
-    clearInterval(this.pliTimer);
-    this.pliTimer = setInterval(() => {
-      if (this.closed || this.viewers.size === 0) {
-        clearInterval(this.pliTimer);
-        return;
+  _startWatchdog() {
+    if (this.watchdogTimer) return;
+    this.watchdogTimer = setInterval(() => this._checkStreamHealth(), WATCHDOG_INTERVAL_MS);
+    this.watchdogTimer.unref?.();
+  }
+
+  _checkStreamHealth() {
+    if (this.closed || this.viewers.size === 0 || this.connecting || this.retryTimer) return;
+    if (!this.pc) {
+      // Viewers are attached but nothing is connecting or scheduled to: start over.
+      void this._connectLoopbackWebRTC();
+      return;
+    }
+    const now = performance.now();
+    const silentMs = now - this.lastProgressAt;
+    if (silentMs > STALL_RECONNECT_MS) {
+      this._scheduleReconnect(`No live video from SimDeck for ${Math.round(silentMs / 1000)}s`);
+      return;
+    }
+    // Ask for a keyframe when the stream went quiet or a viewer cannot decode until the next one.
+    let needsKeyframe = silentMs > KEYFRAME_PLI_INTERVAL_MS;
+    for (const viewer of this.viewers.values()) {
+      if (viewer.waitingForKeyframe) {
+        needsKeyframe = true;
+        break;
       }
-      // If any viewer is still waiting for its first keyframe, ask SimDeck for one
-      for (const st of this.viewers.values()) {
-        if (st.waitingForKeyframe) {
-          this.requestKeyframe();
-          break;
-        }
-      }
-    }, KEYFRAME_PLI_INTERVAL_MS);
-    this.pliTimer.unref?.();
+    }
+    if (needsKeyframe && now - this.lastKeyframeRequestAt >= KEYFRAME_PLI_INTERVAL_MS) {
+      this.requestKeyframe();
+    }
   }
 
   requestKeyframe() {
+    this.lastKeyframeRequestAt = performance.now();
     this._sendStreamControl(true, true);
     if (this.transceiver?.receiver && this.videoSsrc) {
       try {
@@ -541,11 +617,7 @@ class SharedUdidStream {
       this.controlChannel.send(
         JSON.stringify({
           type: "streamQuality",
-          config: {
-            profile: this.profile,
-            fps: this.fps,
-            videoCodec: "auto",
-          },
+          config: this._streamConfig(),
         })
       );
     } catch {}
@@ -559,8 +631,15 @@ class SharedUdidStream {
   }
 
   _handleAccessUnit(au) {
+    // Only delta frames prove the stream is flowing. SimDeck occasionally leaves a peer in a state
+    // where it answers keyframe requests but sends nothing in between; that must still time out.
+    if (!au.isKeyframe) {
+      this.lastProgressAt = performance.now();
+      this.failedAttempts = 0;
+    }
     if (this.closed || this.viewers.size === 0) return;
     if (!au.avcC || !au.codec) return;
+    this.framesForwarded += 1;
 
     const configMsg = {
       type: "config",
@@ -627,19 +706,19 @@ class SharedUdidStream {
   }
 
   _resetPeer() {
-    clearInterval(this.pliTimer);
-    this.pliTimer = null;
     if (this.controlChannel) {
       try {
         this.controlChannel.close();
       } catch {}
       this.controlChannel = null;
     }
-    if (this.pc) {
-      try {
-        void this.pc.close();
-      } catch {}
-      this.pc = null;
+    // Detach before closing so the peer's own "closed" state change is not treated as a failure.
+    const pc = this.pc;
+    this.pc = null;
+    if (pc) {
+      void Promise.resolve()
+        .then(() => pc.close())
+        .catch(() => {});
     }
     this.transceiver = null;
     this.videoSsrc = null;
@@ -649,6 +728,10 @@ class SharedUdidStream {
     if (this.closed) return;
     this.closed = true;
     clearTimeout(this.teardownTimer);
+    clearTimeout(this.retryTimer);
+    clearInterval(this.watchdogTimer);
+    this.retryTimer = null;
+    this.watchdogTimer = null;
     this._resetPeer();
     for (const ws of this.viewers.keys()) {
       try {
@@ -664,6 +747,7 @@ export class H264StreamBridge {
   constructor(simdeckClient) {
     this.simdeckClient = simdeckClient;
     this.streams = new Map();
+    this.offerGate = new ConcurrencyGate(MAX_CONCURRENT_OFFERS);
   }
 
   attachViewer(udid, ws, opts = {}) {
@@ -672,8 +756,10 @@ export class H264StreamBridge {
       stream = new SharedUdidStream({
         udid,
         simdeckClient: this.simdeckClient,
+        offerGate: this.offerGate,
         profile: opts.profile || "low",
         fps: Number(opts.fps) || 20,
+        videoCodec: normalizeVideoCodec(opts.videoCodec, DEFAULT_VIDEO_CODEC),
         onEmpty: (id) => {
           if (this.streams.get(id) === stream) {
             this.streams.delete(id);
@@ -695,6 +781,11 @@ export class H264StreamBridge {
         codec: stream.depacketizer.codec,
         profile: stream.profile,
         fps: stream.fps,
+        videoCodec: stream.videoCodec,
+        framesForwarded: stream.framesForwarded,
+        reconnects: stream.reconnects,
+        controlChannel: stream.controlChannel?.readyState ?? null,
+        lastError: stream.lastError,
       });
     }
     return { activeStreams: active.length, streams: active };

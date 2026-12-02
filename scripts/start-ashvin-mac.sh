@@ -490,6 +490,14 @@ ensure_simdeck_daemon() {
   else
     log_ok "simdeck daemon is already running."
     extract_simdeck_credentials "$status_out"
+    # A running daemon keeps the flags it was started with; say so instead of reporting ours.
+    local running_codec running_quality
+    running_codec="$(printf '%s' "$status_out" | sed -nE 's/.*"videoCodec"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+    running_quality="$(printf '%s' "$status_out" | sed -nE 's/.*"streamQualityProfile"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+    if [[ -n "$running_codec" && "$running_codec" != "$CODEC" ]] || [[ -n "$running_quality" && "$running_quality" != "$QUALITY" ]]; then
+      log_warn "Running simdeck daemon defaults are codec=${running_codec:-?} quality=${running_quality:-?}, not the requested ${CODEC}/${QUALITY}."
+      log_warn "SimGrid streams still request codec=${CODEC} per stream; to change the daemon defaults run: simdeck service restart --video-codec ${CODEC} --stream-quality ${QUALITY}"
+    fi
     # If JSON didn't include token/url, also inspect plain text output
     if [[ -z "${SIMDECK_URL:-}" || -z "${SIMDECK_TOKEN:-}" ]]; then
       local plain_out
@@ -541,6 +549,7 @@ start_simgrid_server() {
     export PORT="$PORT"
     export SIMDECK_URL="$SIMDECK_URL"
     export SIMDECK_TOKEN="${SIMDECK_TOKEN:-}"
+    export SIMGRID_VIDEO_CODEC="$CODEC"
     if [[ -n "$API_KEY" ]]; then
       export SIMGRID_API_KEY="$API_KEY"
     fi
@@ -670,7 +679,8 @@ print_summary_banner() {
       | jq -r '
         "booted=\(.summary.booted // (.simulators | length) // "?")"
         + " idle=\(.summary.idle // "?")"
-        + " simRAM=\(.host.simulatorRamGb // .host.simFootprintGb // .host.ramUsedGb // "?")GB/\(.host.ramTotalGb // .host.hostRamGb // 64)GB"
+        + (if (.host.simulatorRamGb // .host.simFootprintGb) then " simRAM=\(.host.simulatorRamGb // .host.simFootprintGb)GB" else " hostRAMused=\(.host.ramUsedGb // "?")GB" end)
+        + "/\(.host.ramTotalGb // .host.hostRamGb // 64)GB"
         + " cost=$\(.economics.costPerSimHourUsd // 0.0625)/sim-hr"
       ' 2>/dev/null || echo "ready")"
   fi

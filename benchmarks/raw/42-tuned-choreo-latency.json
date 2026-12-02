@@ -1,0 +1,70 @@
+{
+  "startedAt": "2026-12-02T06:29:30.074Z",
+  "updatedAt": "2026-12-02T06:32:52.679Z",
+  "url": "http://127.0.0.1:8787",
+  "simulators": 16,
+  "rounds": 4,
+  "fast": false,
+  "stages": {
+    "home": {
+      "samples": 128,
+      "failed": 0,
+      "p50Ms": 1497,
+      "p95Ms": 3724,
+      "maxMs": 4042,
+      "wallMs": {
+        "p50": 2868,
+        "max": 4043
+      },
+      "errors": []
+    },
+    "toggleAppearance": {
+      "samples": 128,
+      "failed": 0,
+      "p50Ms": 334,
+      "p95Ms": 1048,
+      "maxMs": 1246,
+      "wallMs": {
+        "p50": 2177,
+        "max": 2449
+      },
+      "errors": []
+    },
+    "launchOrOpenUrl": {
+      "samples": 64,
+      "failed": 0,
+      "p50Ms": 2305,
+      "p95Ms": 3319,
+      "maxMs": 3330,
+      "wallMs": {
+        "p50": 3291,
+        "max": 3331
+      },
+      "errors": []
+    },
+    "swipe": {
+      "samples": 128,
+      "failed": 0,
+      "p50Ms": 3662,
+      "p95Ms": 4860,
+      "maxMs": 5380,
+      "wallMs": {
+        "p50": 4497,
+        "max": 5381
+      },
+      "errors": []
+    },
+    "accessibilityTree": {
+      "samples": 64,
+      "failed": 0,
+      "p50Ms": 14430,
+      "p95Ms": 18934,
+      "maxMs": 19815,
+      "wallMs": {
+        "p50": 19315,
+        "max": 19819
+      },
+      "errors": []
+    }
+  }
+}

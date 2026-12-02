@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-12-02T06:03:10.702Z",
+  "updatedAt": "2026-12-02T06:12:42.261Z",
+  "url": "http://127.0.0.1:8787",
+  "simulators": 16,
+  "rounds": 12,
+  "fast": false,
+  "stages": {
+    "home": {
+      "samples": 384,
+      "failed": 0,
+      "p50Ms": 1613,
+      "p95Ms": 3963,
+      "maxMs": 4384,
+      "wallMs": {
+        "p50": 2675,
+        "max": 4384
+      },
+      "errors": []
+    },
+    "toggleAppearance": {
+      "samples": 384,
+      "failed": 0,
+      "p50Ms": 730,
+      "p95Ms": 1685,
+      "maxMs": 2125,
+      "wallMs": {
+        "p50": 2316,
+        "max": 3015
+      },
+      "errors": []
+    },
+    "launchOrOpenUrl": {
+      "samples": 192,
+      "failed": 0,
+      "p50Ms": 3171,
+      "p95Ms": 4135,
+      "maxMs": 4393,
+      "wallMs": {
+        "p50": 3533,
+        "max": 4394
+      },
+      "errors": []
+    },
+    "swipe": {
+      "samples": 384,
+      "failed": 0,
+      "p50Ms": 4732,
+      "p95Ms": 6197,
+      "maxMs": 6743,
+      "wallMs": {
+        "p50": 5565,
+        "max": 6743
+      },
+      "errors": []
+    },
+    "accessibilityTree": {
+      "samples": 125,
+      "failed": 67,
+      "p50Ms": 7997,
+      "p95Ms": 12233,
+      "maxMs": 12901,
+      "wallMs": {
+        "p50": 11818,
+        "max": 13081
+      },
+      "errors": [
+        "accessibility-tree empty: Native accessibility snapshot timed out after 8000ms."
+      ]
+    }
+  }
+}

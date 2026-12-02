@@ -47,7 +47,10 @@ Built on **`simslim 0.15.0`** (4.5x RAM & process reduction) + **`SimDeck 0.2.1`
 
 ## Verified Empirical Benchmarks (`ashvin-mac` — `m5-pro-64g`)
 
-Measured on **Apple M5 Pro · 64 GB RAM · iOS 27.0 · iPhone 17 · `simslim 0.15.0` · `simdeck 0.2.1`**:
+Measured on **Apple M5 Pro · 64 GB RAM · iOS 27.0 · iPhone 17 · `simslim 0.15.0` · `simdeck 0.2.1`**.
+The tables below describe an **idle, freshly booted fleet**. For the fleet under load (all 16 driven by
+`choreo-16.mjs` with 16 live H.264 streams: delivered fps, stalls, encoder health, per-simulator memory,
+host CPU), see [`BENCHMARK_LIVE.md`](BENCHMARK_LIVE.md) and the raw JSON in [`benchmarks/`](benchmarks/).
 
 ### Single-Simulator Footprint: Stock vs. Slimmed
 
@@ -138,6 +141,13 @@ npm test
 
 # 3. Run standalone end-to-end smoke test against local or tunneled SimGrid
 SIMGRID_URL=http://127.0.0.1:8787 npm run smoke
+
+# 4. Live only: attach one headless viewer per simulator to the H.264 bridge and measure what a
+#    browser tile receives (fps, first frame, stalls) plus SimDeck encoder, host and per-sim stats
+npm run bench -- --duration 60 --profile low --fps 15 --out benchmarks/raw/my-run.json
+
+# 5. Live only: drive all 16 and record per-action p50/p95 latency
+npm run demo -- --rounds 3 --json benchmarks/raw/my-choreo.json
 
 # Against a live tunneled ashvin-mac protected with SIMGRID_API_KEY:
 SIMGRID_URL=https://<id>.trycloudflare.com SIMGRID_API_KEY=<key> npm run smoke

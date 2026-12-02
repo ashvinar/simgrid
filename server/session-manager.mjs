@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { EventEmitter } from "node:events";
 import zlib from "node:zlib";
+import { ConcurrencyGate } from "./concurrency-gate.mjs";
 import { validateControlMessage } from "./simdeck-client.mjs";
-import { EMPIRICAL_BENCHMARKS, collectHostTelemetry } from "./telemetry.mjs";
+import { EMPIRICAL_BENCHMARKS, collectHostTelemetry, getSimulatorFootprints } from "./telemetry.mjs";
 
 const MOCK_MEMORY_MB = [565, 572, 576, 579, 581, 583, 585, 588, 591, 594, 598, 602, 586, 578, 571, 579];
 const MOCK_PROCESS_COUNTS = [66, 65, 67, 68, 66, 67, 69, 68, 67, 66, 68, 69, 67, 66, 65, 68];
@@ -251,8 +252,9 @@ function normalizeLiveSimulators(raw) {
         runtime: item.runtime || item.osVersion || "iOS 27.0",
         state,
         slimmed: item.slimmed ?? name.toLowerCase().startsWith("simgrid-"),
-        memoryMb: Number(item.memoryMb ?? item.ramMb ?? EMPIRICAL_BENCHMARKS.fleet16.avgRamMb),
-        processCount: Number(item.processCount ?? EMPIRICAL_BENCHMARKS.fleet16.avgProcesses),
+        // Unknown until measured (see getPoolSnapshot); never the canned benchmark averages.
+        memoryMb: item.memoryMb ?? item.ramMb ?? null,
+        processCount: item.processCount ?? null,
         bootedAt: item.bootedAt || null,
         appearance: item.appearance || "dark",
         orientation: item.orientation || "portrait",
@@ -287,6 +289,8 @@ function normalizeLiveSimulators(raw) {
 
   return prioritized;
 }
+
+const BROADCAST_CONCURRENCY = 4;
 
 export class SessionManager extends EventEmitter {
   constructor({
@@ -514,6 +518,15 @@ export class SessionManager extends EventEmitter {
     return Array.from(this.simulators.values()).map((s) => this._serializeSimulator(s));
   }
 
+  /** Sim-minutes of released sessions plus minutes already used by live leases. */
+  simMinutesServed(nowMs = Date.now()) {
+    let minutes = this.totalSimMinutesServed;
+    for (const session of this.sessionsById.values()) {
+      minutes += Math.max(0, nowMs - session.createdAtMs) / 60000;
+    }
+    return Number(minutes.toFixed(4));
+  }
+
   async getPoolSnapshot() {
     this.reapExpiredSessions();
 
@@ -525,7 +538,21 @@ export class SessionManager extends EventEmitter {
       }
     }
 
-    const host = await collectHostTelemetry(this.mode);
+    let host = await collectHostTelemetry(this.mode);
+    if (this.mode === "live") {
+      // Real per-simulator memory and process counts from the host's process table.
+      const footprints = await getSimulatorFootprints();
+      if (footprints) {
+        let fleetMb = 0;
+        for (const sim of this.simulators.values()) {
+          const measured = footprints.get(sim.udid);
+          sim.memoryMb = measured?.memoryMb ?? null;
+          sim.processCount = measured?.processCount ?? null;
+          fleetMb += measured?.memoryMb ?? 0;
+        }
+        host = { ...host, simFootprintGb: Number((fleetMb / 1024).toFixed(2)) };
+      }
+    }
     const simulators = Array.from(this.simulators.values()).map((s) => this._serializeSimulator(s));
     const total = simulators.length;
     const booted = simulators.filter((s) => String(s.state).toLowerCase() === "booted").length;
@@ -554,7 +581,7 @@ export class SessionManager extends EventEmitter {
         limrunCostPerSimMinUsd: EMPIRICAL_BENCHMARKS.competitors.limrun.costPerSimMinUsd,
         savingsMultiplierVsAppetize: Number((0.06 / costPerSimMinUsd).toFixed(1)),
         savingsMultiplierVsLimrun: Number((0.08 / costPerSimMinUsd).toFixed(1)),
-        totalSimMinutesServed: Number(this.totalSimMinutesServed.toFixed(4)),
+        totalSimMinutesServed: this.simMinutesServed(),
       },
       summary: {
         total,
@@ -562,7 +589,7 @@ export class SessionManager extends EventEmitter {
         leased,
         idle,
         activeSessions: activeCount,
-        totalSimMinutesServed: Number(this.totalSimMinutesServed.toFixed(4)),
+        totalSimMinutesServed: this.simMinutesServed(),
       },
       simulators,
     };
@@ -675,7 +702,7 @@ export class SessionManager extends EventEmitter {
       count: active.length,
       sessions: active,
       active,
-      totalSimMinutesServed: Number(this.totalSimMinutesServed.toFixed(4)),
+      totalSimMinutesServed: this.simMinutesServed(),
     };
     if (includeHistory) {
       result.history = [...this.history];
@@ -1212,11 +1239,17 @@ export class SessionManager extends EventEmitter {
     const startedAt = Date.now();
     const payload = { action, ...rest };
 
+    // Fan out a few simulators at a time. Measured on ashvin-mac: pressing home on all 16 at once
+    // froze every live stream for 1.4-2.5s; 4 at a time caused no stall and each action finished
+    // sooner (p50 959ms vs 1370ms), for a fleet-wide wall time of 4.1s instead of 2.7s.
+    const gate = new ConcurrencyGate(BROADCAST_CONCURRENCY);
     const settled = await Promise.allSettled(
-      targets.map(async (udid) => {
-        const res = await this.executeAction(udid, payload);
-        return { udid, ok: true, result: res.result, simState: res.simState || null };
-      })
+      targets.map((udid) =>
+        gate.run(async () => {
+          const res = await this.executeAction(udid, payload);
+          return { udid, ok: true, result: res.result, simState: res.simState || null };
+        })
+      )
     );
 
     const durationMs = Date.now() - startedAt;

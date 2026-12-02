@@ -192,13 +192,112 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-async function runCmd(cmd, args, timeoutMs = 1500) {
+async function runCmd(cmd, args, timeoutMs = 1500, maxBuffer = 1024 * 512) {
   const { stdout } = await execFileAsync(cmd, args, {
     encoding: "utf8",
     timeout: timeoutMs,
-    maxBuffer: 1024 * 512,
+    maxBuffer,
   });
   return stdout;
+}
+
+/** top prints sizes such as "405M+", "4178K" or "1.2G-"; returns megabytes. */
+export function topSizeToMb(text) {
+  const m = String(text).match(/^([\d.]+)([BKMG])/i);
+  if (!m) return 0;
+  const scale = { B: 1 / (1024 * 1024), K: 1 / 1024, M: 1, G: 1024 }[m[2].toUpperCase()];
+  return Number(m[1]) * scale;
+}
+
+/** Parses `ps -axo pid=,ppid=,rss=,command=` into rows (rss in MB). */
+export function parsePsRows(raw) {
+  const rows = [];
+  for (const line of raw.split("\n")) {
+    const m = line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.*)$/);
+    if (m) rows.push({ pid: +m[1], ppid: +m[2], rssMb: +m[3] / 1024, command: m[4] });
+  }
+  return rows;
+}
+
+/**
+ * Maps every simulator process to its device: pid -> UDID. A simulator's processes all descend
+ * from that device's launchd_sim, whose argv carries the device UDID.
+ */
+export function mapPidsToSimulators(psRows) {
+  const rootUdid = new Map();
+  const parentOf = new Map();
+  for (const row of psRows) {
+    parentOf.set(row.pid, row.ppid);
+    const m = row.command.match(/launchd_sim .*CoreSimulator\/Devices\/([0-9A-F-]{36})\//);
+    if (m) rootUdid.set(row.pid, m[1]);
+  }
+  const udidByPid = new Map();
+  for (const row of psRows) {
+    for (let hops = 0, cur = row.pid; hops < 8 && cur > 1; hops += 1, cur = parentOf.get(cur)) {
+      if (rootUdid.has(cur)) {
+        udidByPid.set(row.pid, rootUdid.get(cur));
+        break;
+      }
+    }
+  }
+  return udidByPid;
+}
+
+/**
+ * Measures each booted simulator's process count, phys_footprint (top's MEM column, the number
+ * Activity Monitor shows) and resident size: Map(udid -> { processCount, memoryMb, rssMb }).
+ */
+export async function collectSimulatorFootprints() {
+  const [psRaw, topRaw] = await Promise.all([
+    runCmd("ps", ["-axo", "pid=,ppid=,rss=,command="], 5000, 16 * 1024 * 1024),
+    runCmd("top", ["-l", "1", "-n", "5000", "-stats", "pid,mem"], 15000, 16 * 1024 * 1024),
+  ]);
+  const footprintMbByPid = new Map();
+  for (const line of topRaw.slice(topRaw.indexOf("\nPID")).split("\n")) {
+    const m = line.trim().match(/^(\d+)\s+(\S+)/);
+    if (m) footprintMbByPid.set(+m[1], topSizeToMb(m[2]));
+  }
+  const psRows = parsePsRows(psRaw);
+  const udidByPid = mapPidsToSimulators(psRows);
+  const bySim = new Map();
+  for (const row of psRows) {
+    const udid = udidByPid.get(row.pid);
+    if (!udid) continue;
+    const sim = bySim.get(udid) || { processCount: 0, memoryMb: 0, rssMb: 0 };
+    sim.processCount += 1;
+    sim.memoryMb += footprintMbByPid.get(row.pid) || 0;
+    sim.rssMb += row.rssMb;
+    bySim.set(udid, sim);
+  }
+  for (const sim of bySim.values()) {
+    sim.memoryMb = round(sim.memoryMb, 1);
+    sim.rssMb = round(sim.rssMb, 1);
+  }
+  return bySim;
+}
+
+const SIM_FOOTPRINT_TTL_MS = 30000;
+const simFootprintCache = { value: null, at: 0, pending: null };
+
+/**
+ * Cached collectSimulatorFootprints(): walking ~2000 processes costs about a CPU-second, so pool
+ * polls get the last measurement while a refresh runs. Resolves to null when measuring is not
+ * possible (not macOS, tools missing) so callers report "unknown" rather than a canned figure.
+ */
+export function getSimulatorFootprints() {
+  if (process.platform !== "darwin") return Promise.resolve(null);
+  if (!simFootprintCache.pending && Date.now() - simFootprintCache.at > SIM_FOOTPRINT_TTL_MS) {
+    simFootprintCache.pending = collectSimulatorFootprints()
+      .then((value) => {
+        simFootprintCache.value = value;
+      })
+      .catch(() => {})
+      .finally(() => {
+        simFootprintCache.at = Date.now();
+        simFootprintCache.pending = null;
+      });
+  }
+  return simFootprintCache.value ? Promise.resolve(simFootprintCache.value) : simFootprintCache.pending.then(() => simFootprintCache.value);
 }
 
 function parseVmStat(raw, totalBytes) {
@@ -237,17 +336,43 @@ function parseVmStat(raw, totalBytes) {
   };
 }
 
-function parseTopCpu(raw) {
-  const match = raw.match(/CPU usage:\s*([\d.]+)%\s*user,\s*([\d.]+)%\s*sys,\s*([\d.]+)%\s*idle/i);
-  if (!match) return null;
-  const user = Number(match[1]);
-  const sys = Number(match[2]);
-  const idle = Number(match[3]);
+function cpuTimes() {
+  const totals = { user: 0, sys: 0, idle: 0 };
+  for (const cpu of os.cpus()) {
+    totals.user += cpu.times.user + cpu.times.nice;
+    totals.sys += cpu.times.sys + cpu.times.irq;
+    totals.idle += cpu.times.idle;
+  }
+  return totals;
+}
+
+let previousCpuTimes = null;
+
+/**
+ * Host CPU split measured from kernel tick counters between two calls (or over a 250ms window on
+ * the first call). Returns nulls rather than a guess when no ticks elapsed.
+ */
+export async function sampleCpuUsage() {
+  let before = previousCpuTimes;
+  if (!before) {
+    before = cpuTimes();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  const after = cpuTimes();
+  previousCpuTimes = after;
+
+  const user = after.user - before.user;
+  const sys = after.sys - before.sys;
+  const idle = after.idle - before.idle;
+  const total = user + sys + idle;
+  if (total <= 0) {
+    return { cpuUserPercent: null, cpuSysPercent: null, cpuIdlePercent: null, cpuUsedPercent: null };
+  }
   return {
-    cpuUserPercent: round(user, 1),
-    cpuSysPercent: round(sys, 1),
-    cpuIdlePercent: round(idle, 1),
-    cpuUsedPercent: round(clamp(100 - idle, 0, 100), 1),
+    cpuUserPercent: round((user / total) * 100, 1),
+    cpuSysPercent: round((sys / total) * 100, 1),
+    cpuIdlePercent: round((idle / total) * 100, 1),
+    cpuUsedPercent: round(((user + sys) / total) * 100, 1),
   };
 }
 
@@ -267,11 +392,9 @@ async function collectMacOsLiveTelemetry() {
     return cachedLiveTelemetry;
   }
 
-  const [memRes, vmRes, topRes, swapRes] = await Promise.allSettled([
-    runCmd("sysctl", ["-n", "hw.memsize"]),
-    runCmd("vm_stat", []),
-    runCmd("top", ["-l", "1", "-n", "0"], 2500),
-    runCmd("sysctl", ["vm.swapusage"]),
+  const [[memRes, vmRes, swapRes], cpuStats] = await Promise.all([
+    Promise.allSettled([runCmd("sysctl", ["-n", "hw.memsize"]), runCmd("vm_stat", []), runCmd("sysctl", ["vm.swapusage"])]),
+    sampleCpuUsage(),
   ]);
 
   const totalBytes =
@@ -295,16 +418,6 @@ async function collectMacOsLiveTelemetry() {
       ramUsedPercent: round(100 - freePct, 1),
     };
   }
-
-  const cpuStats =
-    topRes.status === "fulfilled" && parseTopCpu(topRes.value)
-      ? parseTopCpu(topRes.value)
-      : {
-          cpuUserPercent: 18.0,
-          cpuSysPercent: 12.0,
-          cpuIdlePercent: 70.0,
-          cpuUsedPercent: 30.0,
-        };
 
   const swapMb = swapRes.status === "fulfilled" ? parseSwapUsage(swapRes.value) : 0;
 
@@ -389,4 +502,5 @@ export async function collectHostTelemetry(mode = "mock") {
 export function resetTelemetryCache() {
   cachedLiveTelemetry = null;
   cachedLiveTelemetryAt = 0;
+  previousCpuTimes = null;
 }

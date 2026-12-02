@@ -260,8 +260,8 @@ function renderTelemetryRibbon(pool) {
   // CPU KPI
   const cpuEl = document.getElementById("kpi-cpu-val");
   if (cpuEl) {
-    const idle = Number(host.cpuIdlePercent ?? 61.3).toFixed(1);
-    cpuEl.textContent = `${idle}% CPU Idle`;
+    cpuEl.textContent =
+      host.cpuIdlePercent == null ? "CPU idle n/a" : `${Number(host.cpuIdlePercent).toFixed(1)}% CPU Idle`;
   }
 
   // Economics KPI

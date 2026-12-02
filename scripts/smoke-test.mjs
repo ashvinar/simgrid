@@ -109,7 +109,14 @@ function buildControlWsUrl(udid) {
   return parsed.toString();
 }
 
+/**
+ * Sends control frames and resolves with { acks, protocol }.
+ * The mock backend acks every frame ("acked"). A live SimDeck 0.2.1 control socket sends a single
+ * {"type":"ready"} and then applies frames silently, so there the check is: handshake seen, every
+ * frame written, and the socket still open and error-free shortly afterwards ("ready").
+ */
 function sendControlSequence(udid, messages, timeoutMs = 8000) {
+  const LIVE_SETTLE_MS = 1500;
   return new Promise((resolve, reject) => {
     const wsUrl = buildControlWsUrl(udid);
     const ws = new WebSocket(wsUrl, {
@@ -119,6 +126,7 @@ function sendControlSequence(udid, messages, timeoutMs = 8000) {
 
     const acks = [];
     let settled = false;
+    let settleTimer = null;
 
     const timer = setTimeout(() => {
       if (!settled) {
@@ -136,13 +144,14 @@ function sendControlSequence(udid, messages, timeoutMs = 8000) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(settleTimer);
       try {
         ws.close();
       } catch {
         // ignore
       }
       if (err) reject(err);
-      else resolve(acks);
+      else resolve({ acks, protocol: acks.length >= messages.length ? "acked" : "ready" });
     };
 
     ws.on("error", (err) => finish(new Error(`WebSocket error: ${err.message}`)));
@@ -162,6 +171,11 @@ function sendControlSequence(udid, messages, timeoutMs = 8000) {
       }
       // Ignore unsolicited hello/status frames if present; collect ack/error frames
       if (parsed.type === "hello" || parsed.type === "connected" || parsed.type === "welcome") {
+        return;
+      }
+      if (parsed.type === "ready") {
+        // Live SimDeck handshake: frames were already written on open; give errors time to surface.
+        settleTimer = setTimeout(() => finish(null), LIVE_SETTLE_MS);
         return;
       }
       if (parsed.ok === false || parsed.error) {
@@ -222,12 +236,14 @@ async function main() {
         pool.booted ??
         sims.filter((d) => String(d.state).toLowerCase() === "booted").length;
       const simMemSumGb = sims.reduce((acc, d) => acc + (Number(d.memoryMb) || 0), 0) / 1024;
-      const ramGb =
+      // Live telemetry has no per-simulator footprint; whole-host usage must not be labelled simRAM.
+      const simRamGb =
         pool.host?.simFootprintGb ??
-        pool.host?.ramUsedGb ??
         pool.telemetry?.fleetRamGb ??
         pool.telemetry?.totalSimRamGb ??
-        (simMemSumGb > 0 ? Number(simMemSumGb.toFixed(2)) : "n/a");
+        (simMemSumGb > 0 ? Number(simMemSumGb.toFixed(2)) : null);
+      const ramLabel = simRamGb != null ? "simRAM" : "hostRAMused";
+      const ramGb = simRamGb ?? pool.host?.ramUsedGb ?? "n/a";
       const hostRamGb = pool.host?.hostRamGb ?? 64;
       const costHr =
         pool.economics?.costPerSimHourUsd ??
@@ -235,7 +251,7 @@ async function main() {
         pool.economics?.costPerSimHour ??
         pool.unitEconomics?.costPerSimHourUsd ??
         0.0625;
-      return `booted=${booted}/${sims.length}, simRAM=${ramGb}GB/${hostRamGb}GB, cost=$${Number(costHr).toFixed(4)}/sim-hr`;
+      return `booted=${booted}/${sims.length}, ${ramLabel}=${ramGb}GB/${hostRamGb}GB, cost=$${Number(costHr).toFixed(4)}/sim-hr`;
     });
 
     // 3. Acquire session
@@ -299,11 +315,14 @@ async function main() {
     // 7. WebSocket touch sequence (began -> moved -> ended)
     if (sessionUdid) {
       await runStep("WS /simdeck/api/simulators/:udid/control (touch began->moved->ended)", async () => {
-        const acks = await sendControlSequence(sessionUdid, [
+        const { acks, protocol } = await sendControlSequence(sessionUdid, [
           { type: "touch", x: 0.5, y: 0.5, phase: "began" },
           { type: "touch", x: 0.55, y: 0.45, phase: "moved" },
           { type: "touch", x: 0.6, y: 0.4, phase: "ended" },
         ]);
+        if (protocol === "ready") {
+          return "SimDeck ready handshake, 3 touch frames accepted (live SimDeck sends no per-frame acks)";
+        }
         assert(acks.length === 3, `Expected 3 acks, got ${acks.length}`);
         return `received ${acks.length}/3 touch acks`;
       });
