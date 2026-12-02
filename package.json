@@ -1,0 +1,16 @@
+{
+  "name": "simgrid",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "High-density 16+ iOS Simulator WebRTC Grid, Multi-Tenant Session API, and Unit Economics Dashboard powered by simslim + SimDeck on Apple Silicon.",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "start:mock": "SIMGRID_MODE=mock node server/index.mjs",
+    "test": "node --test test/simgrid.test.mjs",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

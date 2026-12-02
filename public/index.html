@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimGrid — Apple Silicon 16-iPhone WebRTC Control Plane</title>
+  <meta name="description" content="High-density 16+ iOS Simulator WebRTC Grid, Multi-Tenant Session API, and Unit Economics Dashboard powered by simslim + SimDeck on Apple Silicon." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090b10'/%3E%3Cg fill='%2310b981'%3E%3Crect x='5' y='5' width='4.5' height='4.5' rx='1'/%3E%3Crect x='11' y='5' width='4.5' height='4.5' rx='1'/%3E%3Crect x='17' y='5' width='4.5' height='4.5' rx='1'/%3E%3Crect x='23' y='5' width='4.5' height='4.5' rx='1'/%3E%3Crect x='5' y='11' width='4.5' height='4.5' rx='1'/%3E%3Crect x='11' y='11' width='4.5' height='4.5' rx='1' fill='%2338bdf8'/%3E%3Crect x='17' y='11' width='4.5' height='4.5' rx='1'/%3E%3Crect x='23' y='11' width='4.5' height='4.5' rx='1'/%3E%3Crect x='5' y='17' width='4.5' height='4.5' rx='1'/%3E%3Crect x='11' y='17' width='4.5' height='4.5' rx='1'/%3E%3Crect x='17' y='17' width='4.5' height='4.5' rx='1' fill='%2338bdf8'/%3E%3Crect x='23' y='17' width='4.5' height='4.5' rx='1'/%3E%3Crect x='5' y='23' width='4.5' height='4.5' rx='1'/%3E%3Crect x='11' y='23' width='4.5' height='4.5' rx='1'/%3E%3Crect x='17' y='23' width='4.5' height='4.5' rx='1'/%3E%3Crect x='23' y='23' width='4.5' height='4.5' rx='1'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Top Telemetry Ribbon (Always Visible) -->
+  <header class="top-ribbon" id="top-ribbon">
+    <div class="ribbon-row ribbon-main">
+      <div class="brand-cluster">
+        <a href="#grid" class="brand-mark" id="brand-home-link" aria-label="SimGrid Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <rect x="2" y="2" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="7.4" y="2" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="12.8" y="2" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="18.2" y="2" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="2" y="7.4" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="7.4" y="7.4" width="3.8" height="3.8" rx="0.9" fill="#38bdf8"/>
+              <rect x="12.8" y="7.4" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="18.2" y="7.4" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="2" y="12.8" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="7.4" y="12.8" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="12.8" y="12.8" width="3.8" height="3.8" rx="0.9" fill="#38bdf8"/>
+              <rect x="18.2" y="12.8" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="2" y="18.2" width="3.8" height="3.8" rx="0.9" fill="#10b981" opacity="0.8"/>
+              <rect x="7.4" y="18.2" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="12.8" y="18.2" width="3.8" height="3.8" rx="0.9" fill="#10b981"/>
+              <rect x="18.2" y="18.2" width="3.8" height="3.8" rx="0.9" fill="#38bdf8"/>
+            </svg>
+          </span>
+          <span class="brand-name">SimGrid</span>
+        </a>
+        <span class="mode-badge mode-mock" id="mode-badge" title="Active runtime telemetry source">
+          <span class="pulse-dot"></span>
+          <span id="mode-badge-text">CONNECTING…</span>
+        </span>
+      </div>
+
+      <nav class="primary-tabs" role="tablist" aria-label="Control plane views">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-grid" data-tab="grid">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <rect x="1" y="1" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="6.25" y="1" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="11.5" y="1" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="1" y="6.25" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="11.5" y="6.25" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="1" y="11.5" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="6.25" y="11.5" width="3.5" height="3.5" rx="0.8"/>
+            <rect x="11.5" y="11.5" width="3.5" height="3.5" rx="0.8"/>
+          </svg>
+          <span>Live 16-iPhone Grid</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-economics" data-tab="economics">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2 13h12M3.5 10.5l3-3 2.5 2 4-5"/>
+            <circle cx="13" cy="4.5" r="1.1" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>Rork / Vibecode / Replit Economics</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-sessions" data-tab="sessions">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="2"/>
+            <path d="M5 6.5l2 1.75L5 10M8.5 10H11"/>
+          </svg>
+          <span>Session API Playground</span>
+          <span class="tab-count mono" id="sessions-tab-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="ribbon-actions">
+        <span class="ws-pill" id="events-ws-pill" title="Real-time telemetry WebSocket (/api/v1/events)">
+          <span class="ws-dot"></span>
+          <span id="events-ws-label">Events</span>
+        </span>
+
+        <div class="popover-anchor">
+          <button type="button" class="icon-pill-btn" id="api-key-btn" aria-haspopup="dialog" aria-expanded="false" title="Configure optional SimDeck API Key">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="5.5" cy="8" r="2.75"/>
+              <path d="M8.25 8H14M11.75 8v2M13.5 8v1.5"/>
+            </svg>
+            <span id="api-key-btn-label">API Key</span>
+          </button>
+
+          <div class="popover-card" id="api-key-popover" hidden role="dialog" aria-label="SimDeck API Key Settings">
+            <div class="popover-header">
+              <strong>SimDeck &amp; API Auth Key</strong>
+              <button type="button" class="close-x" id="api-key-close" aria-label="Close">&times;</button>
+            </div>
+            <p class="popover-desc">Stored only in browser <code>sessionStorage</code>. Attached to <code>/simdeck/*</code> HTTP headers and WebSocket query params when configured.</p>
+            <form id="api-key-form" class="popover-form">
+              <input type="password" id="api-key-input" class="input-field mono" placeholder="Optional API key…" autocomplete="off" />
+              <div class="popover-footer">
+                <button type="button" class="btn btn-ghost btn-sm" id="api-key-clear">Clear</button>
+                <button type="submit" class="btn btn-primary btn-sm">Save Key</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Telemetry KPI Strip -->
+    <div class="ribbon-row kpi-strip" aria-label="Live cluster metrics">
+      <div class="kpi-pill kpi-emerald" id="kpi-booted">
+        <span class="kpi-dot"></span>
+        <span class="kpi-value mono" id="kpi-booted-val">—/—</span>
+        <span class="kpi-label">Booted</span>
+      </div>
+      <div class="kpi-pill kpi-cyan" id="kpi-leased">
+        <span class="kpi-dot"></span>
+        <span class="kpi-value mono" id="kpi-leased-val">0</span>
+        <span class="kpi-label">Leased</span>
+      </div>
+      <div class="kpi-pill" id="kpi-ram">
+        <span class="kpi-icon-label">RAM</span>
+        <span class="kpi-value mono" id="kpi-ram-val">9.11 GB / 64 GB (69% Free)</span>
+      </div>
+      <div class="kpi-pill" id="kpi-cpu">
+        <span class="kpi-icon-label">CPU</span>
+        <span class="kpi-value mono" id="kpi-cpu-val">61.3% Idle</span>
+      </div>
+      <div class="kpi-pill kpi-econ" id="kpi-econ">
+        <span class="kpi-icon-label">UNIT</span>
+        <span class="kpi-value mono" id="kpi-econ-val">$0.0625/sim-hr · 77× vs Limrun</span>
+      </div>
+      <div class="kpi-pill kpi-encoder" id="kpi-encoder">
+        <span class="kpi-icon-label">SIMDECK</span>
+        <span class="kpi-value mono" id="kpi-encoder-val">VideoToolbox · 0 streams</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- TAB 1: LIVE 16-IPHONE GRID -->
+    <section id="tab-grid" class="tab-panel active" role="tabpanel">
+      <!-- Grid Controls & Filter Bar -->
+      <div class="control-bar">
+        <div class="control-group">
+          <span class="control-label">Density</span>
+          <div class="segmented-control" id="density-control" role="group" aria-label="Grid density">
+            <button type="button" class="seg-btn active" data-density="4x4">4×4 <span class="muted">(All 16)</span></button>
+            <button type="button" class="seg-btn" data-density="4x2">4×2 <span class="muted">(8)</span></button>
+            <button type="button" class="seg-btn" data-density="2x2">2×2 <span class="muted">(4)</span></button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="quality-select">Stream</label>
+          <select id="quality-select" class="select-field mono">
+            <option value="tiny">Tiny · 12fps</option>
+            <option value="low" selected>Low · 15fps</option>
+            <option value="economy">Economy · 24fps</option>
+            <option value="balanced">Balanced · 30fps</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Filter</span>
+          <div class="segmented-control" id="filter-control" role="group" aria-label="Filter simulators">
+            <button type="button" class="seg-btn active" data-filter="all">All <span class="mono" id="filter-count-all">(16)</span></button>
+            <button type="button" class="seg-btn" data-filter="idle">Idle <span class="mono" id="filter-count-idle">(0)</span></button>
+            <button type="button" class="seg-btn" data-filter="leased">Leased <span class="mono" id="filter-count-leased">(0)</span></button>
+          </div>
+        </div>
+
+        <div class="control-group search-group">
+          <div class="search-wrap">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5"/>
+              <path d="M10.5 10.5L14 14"/>
+            </svg>
+            <input type="search" id="grid-search" class="input-field search-input" placeholder="Search simgrid-01, tenant, URL…" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Fleet Broadcast Bar -->
+      <div class="broadcast-bar">
+        <div class="broadcast-brand">
+          <span class="broadcast-badge">FLEET BROADCAST</span>
+          <span class="broadcast-hint">Sync all booted simulators in parallel</span>
+        </div>
+
+        <form id="broadcast-url-form" class="broadcast-url-form">
+          <div class="broadcast-input-wrap">
+            <input type="url" id="broadcast-url-input" class="input-field mono" value="https://rork.app" placeholder="https://rork.app" required />
+            <div class="url-presets" aria-label="Quick URL presets">
+              <button type="button" class="preset-chip" data-url="https://rork.app">rork.app</button>
+              <button type="button" class="preset-chip" data-url="https://vibecode.dev">vibecode.dev</button>
+              <button type="button" class="preset-chip" data-url="https://replit.com">replit.com</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-emerald" id="btn-broadcast-url">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M2 8h11M9 4l4 4-4 4"/>
+            </svg>
+            <span id="btn-broadcast-url-label">Open URL on All 16</span>
+          </button>
+        </form>
+
+        <div class="broadcast-quick-actions">
+          <button type="button" class="btn btn-surface" id="btn-broadcast-home" title="Send Home gesture to all simulators">
+            Home All
+          </button>
+          <button type="button" class="btn btn-surface" id="btn-broadcast-appearance" title="Toggle Dark/Light mode on all simulators">
+            Toggle Dark/Light All
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-refresh-streams" title="Re-sync WebRTC/WS streams and telemetry">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.65M13.5 2.5v3h-3"/>
+            </svg>
+            Refresh Streams
+          </button>
+        </div>
+      </div>
+
+      <!-- 16-Simulator Grid Stage -->
+      <div class="grid-stage density-4x4" id="sim-grid" aria-live="polite">
+        <div class="grid-loading-state" id="grid-loading-state">
+          <div class="spinner"></div>
+          <p>Connecting to SimGrid Apple Silicon cluster…</p>
+        </div>
+      </div>
+
+      <div class="grid-empty-state" id="grid-empty-state" hidden>
+        <p>No simulators match your current filter.</p>
+        <button type="button" class="btn btn-surface btn-sm" id="btn-reset-filters">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: ECONOMICS (Owned by economics.js) -->
+    <section id="tab-economics" class="tab-panel" hidden role="tabpanel">
+      <div id="economics-root"></div>
+    </section>
+
+    <!-- TAB 3: SESSION API PLAYGROUND -->
+    <section id="tab-sessions" class="tab-panel" hidden role="tabpanel">
+      <div class="sessions-layout">
+        <!-- Left Column: Acquire + Code SDK -->
+        <div class="sessions-col sessions-col-left">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Acquire Simulator Lease</h2>
+                <p class="panel-subtitle">Allocate an isolated iOS 27 simulator via <code>POST /api/v1/sessions</code></p>
+              </div>
+              <span class="tag tag-cyan mono">Multi-Tenant Pool</span>
+            </div>
+
+            <form id="acquire-session-form" class="form-stack">
+              <div class="form-field">
+                <label class="field-label">Tenant / Owner</label>
+                <div class="tenant-pills" id="tenant-pills">
+                  <button type="button" class="tenant-chip active" data-tenant="rork">rork</button>
+                  <button type="button" class="tenant-chip" data-tenant="vibecode">vibecode</button>
+                  <button type="button" class="tenant-chip" data-tenant="replit">replit</button>
+                  <button type="button" class="tenant-chip" data-tenant="claude-agent">claude-agent</button>
+                </div>
+                <input type="text" id="acquire-owner" class="input-field mono" value="rork" placeholder="e.g. rork, vibecode, replit, claude-agent" required />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="field-label" for="acquire-udid">Specific Simulator (Optional)</label>
+                  <select id="acquire-udid" class="select-field mono">
+                    <option value="">Auto-assign idle device</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="acquire-ttl">TTL Seconds</label>
+                  <div class="ttl-input-row">
+                    <input type="number" id="acquire-ttl" class="input-field mono" value="600" min="30" max="86400" step="30" />
+                    <div class="ttl-chips">
+                      <button type="button" class="mini-chip" data-ttl="300">5m</button>
+                      <button type="button" class="mini-chip" data-ttl="600">10m</button>
+                      <button type="button" class="mini-chip" data-ttl="1800">30m</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="field-label" for="acquire-url">Initial URL (Optional)</label>
+                  <input type="url" id="acquire-url" class="input-field mono" placeholder="https://rork.app/preview/123" />
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="acquire-bundle">Bundle ID (Optional)</label>
+                  <input type="text" id="acquire-bundle" class="input-field mono" placeholder="com.apple.mobilesafari" />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-acquire-submit">
+                  Acquire Simulator Session
+                </button>
+                <span class="api-latency-pill mono" id="last-api-latency" hidden></span>
+              </div>
+            </form>
+
+            <div class="response-console" id="session-api-response-wrap" hidden>
+              <div class="console-header">
+                <span class="mono" id="session-api-response-meta">201 Created</span>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-response">Copy JSON</button>
+              </div>
+              <pre class="code-pre mono" id="session-api-response"></pre>
+            </div>
+          </div>
+
+          <!-- Live Copyable SDK & cURL Examples -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Live API &amp; SDK Snippets</h2>
+                <p class="panel-subtitle">Pre-filled with live origin and active session ID</p>
+              </div>
+              <div class="segmented-control compact" id="sdk-lang-control">
+                <button type="button" class="seg-btn active" data-lang="curl">cURL</button>
+                <button type="button" class="seg-btn" data-lang="js">JavaScript</button>
+              </div>
+            </div>
+            <div class="sdk-code-box">
+              <button type="button" class="btn btn-surface btn-xs copy-floating-btn" id="btn-copy-sdk">Copy</button>
+              <pre class="code-pre mono" id="sdk-snippet-pre"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Active Sessions Table + History -->
+        <div class="sessions-col sessions-col-right">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Active Sessions <span class="mono muted" id="active-sessions-count">(0)</span></h2>
+                <p class="panel-subtitle">Live TTL countdowns with instant heartbeat, remote action, and WebRTC focus</p>
+              </div>
+              <button type="button" class="btn btn-surface btn-sm" id="btn-refresh-sessions">Refresh</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="active-sessions-table">
+                <thead>
+                  <tr>
+                    <th>Session / Tenant</th>
+                    <th>Simulator</th>
+                    <th>Target</th>
+                    <th>TTL Remaining</th>
+                    <th class="text-right">Controls</th>
+                  </tr>
+                </thead>
+                <tbody id="active-sessions-tbody">
+                  <tr class="empty-row">
+                    <td colspan="5">No active leases. Acquire a simulator on the left or click Lease on any grid tile.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Quick Session Action Bar (shown when user clicks "Send Action" on a session row) -->
+          <div class="panel-card" id="session-action-drawer" hidden>
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Send Action to Session <code id="drawer-session-id"></code></h3>
+                <p class="panel-subtitle">Dispatches <code>POST /api/v1/sessions/:id/action</code></p>
+              </div>
+              <button type="button" class="close-x" id="drawer-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <form id="session-action-form" class="inline-action-form">
+              <select id="drawer-action-type" class="select-field mono">
+                <option value="openUrl">openUrl</option>
+                <option value="launch">launch</option>
+                <option value="type">type</option>
+                <option value="tap">tap (center)</option>
+                <option value="home">home</option>
+                <option value="toggleAppearance">toggleAppearance</option>
+              </select>
+              <input type="text" id="drawer-action-arg" class="input-field mono" placeholder="https://rork.app or bundleId or text" value="https://rork.app" />
+              <button type="submit" class="btn btn-emerald btn-sm">Execute</button>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Recent Session History</h2>
+                <p class="panel-subtitle">Completed or expired simulator leases</p>
+              </div>
+              <span class="mono muted small-text" id="history-sessions-count">0 records</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>Session</th>
+                    <th>Tenant</th>
+                    <th>Device</th>
+                    <th>Ended</th>
+                  </tr>
+                </thead>
+                <tbody id="history-sessions-tbody">
+                  <tr class="empty-row">
+                    <td colspan="4">No session history yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Focus Inspector Modal -->
+  <div class="modal-backdrop" id="focus-modal-backdrop" hidden aria-hidden="true">
+    <div class="focus-modal" role="dialog" aria-modal="true" aria-labelledby="focus-modal-title">
+      <div class="focus-modal-header">
+        <div class="focus-title-group">
+          <span class="status-dot booted" id="focus-status-dot"></span>
+          <h2 id="focus-modal-title" class="focus-title">simgrid-01</h2>
+          <span class="mono focus-udid" id="focus-udid-label"></span>
+          <button type="button" class="btn btn-ghost btn-xs" id="focus-copy-udid" title="Copy UDID">Copy UDID</button>
+          <span class="stream-badge" id="focus-stream-badge">30fps</span>
+          <span class="lease-pill" id="focus-lease-pill">Idle</span>
+        </div>
+        <div class="focus-header-actions">
+          <span class="mono focus-metrics-chip" id="focus-metrics-chip">— MB · —p</span>
+          <button type="button" class="btn btn-sm btn-surface" id="focus-lease-toggle-btn">Lease</button>
+          <button type="button" class="close-x focus-close-btn" id="focus-modal-close" aria-label="Close Inspector">&times;</button>
+        </div>
+      </div>
+
+      <div class="focus-modal-body">
+        <!-- Left: High-FPS Interactive iPhone 17 Viewport -->
+        <div class="focus-phone-column">
+          <div class="focus-phone-stage" id="focus-phone-stage">
+            <div class="iphone-bezel iphone-bezel-focus">
+              <div class="bezel-btn-power" aria-hidden="true"></div>
+              <div class="bezel-btn-vol-up" aria-hidden="true"></div>
+              <div class="bezel-btn-vol-down" aria-hidden="true"></div>
+              <div class="phone-screen" id="focus-screen-wrap">
+                <video class="tile-video" id="focus-video" autoplay muted playsinline></video>
+                <canvas class="tile-canvas" id="focus-canvas"></canvas>
+                <div class="touch-ripple-layer" id="focus-ripple-layer"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hardware Control Strip -->
+          <div class="hardware-bar" aria-label="iPhone hardware actions">
+            <button type="button" class="hw-btn" data-hw="home" title="Home">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="10" height="10" rx="2.5"/></svg>
+              <span>Home</span>
+            </button>
+            <button type="button" class="hw-btn" data-hw="appSwitcher" title="App Switcher">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3.5" width="7" height="9" rx="1.5"/><rect x="7" y="3.5" width="7" height="9" rx="1.5"/></svg>
+              <span>Switcher</span>
+            </button>
+            <button type="button" class="hw-btn" data-hw="rotateLeft" title="Rotate Left">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.5 6.5A4.5 4.5 0 1 1 6 12.5M4.5 3v3.5H8"/></svg>
+              <span>Rot L</span>
+            </button>
+            <button type="button" class="hw-btn" data-hw="rotateRight" title="Rotate Right">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 6.5A4.5 4.5 0 1 0 10 12.5M11.5 3v3.5H8"/></svg>
+              <span>Rot R</span>
+            </button>
+            <button type="button" class="hw-btn" data-hw="toggleAppearance" title="Toggle Dark/Light Mode">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 3v10a5 5 0 0 0 0-10z" fill="currentColor"/></svg>
+              <span>Theme</span>
+            </button>
+            <button type="button" class="hw-btn" id="focus-screenshot-btn" title="Download PNG Screenshot">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="9" rx="1.8"/><circle cx="8" cy="8.5" r="2.2"/><path d="M5.5 4l1-1.5h3L10.5 4"/></svg>
+              <span>PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Controls, IPA Uploader, Accessibility Tree, Diagnostics -->
+        <div class="focus-inspector-column">
+          <!-- Keyboard + URL + Bundle Controls -->
+          <div class="inspector-card">
+            <h3 class="inspector-card-title">Direct Input &amp; App Control</h3>
+
+            <form id="focus-type-form" class="inspector-inline-form">
+              <input type="text" id="focus-type-input" class="input-field" placeholder="Type text into simulator keyboard…" autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm">Type</button>
+            </form>
+
+            <form id="focus-url-form" class="inspector-inline-form">
+              <input type="url" id="focus-url-input" class="input-field mono" placeholder="https://rork.app" value="https://rork.app" />
+              <button type="submit" class="btn btn-emerald btn-sm">Open URL</button>
+            </form>
+
+            <form id="focus-launch-form" class="inspector-inline-form">
+              <input type="text" id="focus-launch-input" class="input-field mono" list="bundle-suggestions" placeholder="com.apple.mobilesafari" />
+              <datalist id="bundle-suggestions">
+                <option value="com.apple.mobilesafari"></option>
+                <option value="com.apple.Preferences"></option>
+                <option value="com.apple.mobilenotes"></option>
+                <option value="host.exp.Exponent"></option>
+              </datalist>
+              <button type="submit" class="btn btn-surface btn-sm">Launch</button>
+            </form>
+          </div>
+
+          <!-- Drag-and-Drop .ipa Installer -->
+          <div class="inspector-card">
+            <div class="inspector-card-head">
+              <h3 class="inspector-card-title">Install App Bundle (<code>.ipa</code>)</h3>
+              <span class="mono small-text muted" id="ipa-upload-status">Ready</span>
+            </div>
+            <div class="ipa-dropzone" id="ipa-dropzone" tabindex="0" role="button" aria-label="Drop .ipa file to install on simulator">
+              <input type="file" id="ipa-file-input" accept=".ipa,.zip" hidden />
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+              <div class="dropzone-text">
+                <strong>Drop <code>.ipa</code> here</strong> or <span class="link-accent">browse local file</span>
+                <div class="dropzone-sub">Uploads raw bytes to <code>/simdeck/api/simulators/:udid/install-upload</code></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accessibility Tree & Diagnostics Tabs -->
+          <div class="inspector-card inspector-card-grow">
+            <div class="inspector-subtabs">
+              <button type="button" class="subtab-btn active" data-subtab="diagnostics">Diagnostics &amp; Log</button>
+              <button type="button" class="subtab-btn" data-subtab="a11y">Accessibility Tree</button>
+            </div>
+
+            <!-- Diagnostics Pane -->
+            <div class="subtab-pane active" id="subtab-diagnostics">
+              <div class="diag-grid mono" id="focus-diag-grid">
+                <div class="diag-cell">
+                  <span class="diag-label">Transport</span>
+                  <span class="diag-val" id="diag-transport">—</span>
+                </div>
+                <div class="diag-cell">
+                  <span class="diag-label">FPS / Target</span>
+                  <span class="diag-val" id="diag-fps">—</span>
+                </div>
+                <div class="diag-cell">
+                  <span class="diag-label">Resolution</span>
+                  <span class="diag-val" id="diag-res">—</span>
+                </div>
+                <div class="diag-cell">
+                  <span class="diag-label">Control WS / DC</span>
+                  <span class="diag-val" id="diag-ctrl">—</span>
+                </div>
+                <div class="diag-cell">
+                  <span class="diag-label">RTT / Bitrate</span>
+                  <span class="diag-val" id="diag-net">—</span>
+                </div>
+                <div class="diag-cell">
+                  <span class="diag-label">Actions</span>
+                  <span class="diag-val" id="diag-actions">0</span>
+                </div>
+              </div>
+
+              <div class="event-log-head">
+                <span>Recent Action &amp; Stream Log</span>
+                <button type="button" class="btn btn-ghost btn-xs" id="focus-clear-log">Clear</button>
+              </div>
+              <div class="event-log-list mono" id="focus-event-log"></div>
+            </div>
+
+            <!-- Accessibility Tree Pane -->
+            <div class="subtab-pane" id="subtab-a11y" hidden>
+              <div class="a11y-toolbar">
+                <input type="search" id="a11y-filter" class="input-field input-sm mono" placeholder="Filter accessibility nodes…" />
+                <button type="button" class="btn btn-surface btn-xs" id="btn-fetch-a11y">Refresh Tree</button>
+              </div>
+              <pre class="code-pre a11y-pre mono" id="a11y-tree-output">Click "Refresh Tree" to inspect live iOS accessibility hierarchy…</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
