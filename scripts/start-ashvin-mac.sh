@@ -293,24 +293,27 @@ preflight_checks() {
 
   # Fleet inventory summary (if xcrun simctl works)
   if command -v xcrun >/dev/null 2>&1 && xcrun simctl help >/dev/null 2>&1; then
-    local sim_json booted_cnt shutdown_cnt total_cnt
+    local sim_json booted_cnt shutdown_cnt total_cnt all_booted_cnt
     sim_json="$(xcrun simctl list devices -j 2>/dev/null || echo '{}')"
     if command -v jq >/dev/null 2>&1; then
       total_cnt="$(printf '%s' "$sim_json" | jq --arg p "${FLEET_PREFIX}-" '[.devices[][] | select(.name | startswith($p))] | length' 2>/dev/null || echo 0)"
       booted_cnt="$(printf '%s' "$sim_json" | jq --arg p "${FLEET_PREFIX}-" '[.devices[][] | select((.name | startswith($p)) and .state == "Booted")] | length' 2>/dev/null || echo 0)"
+      all_booted_cnt="$(printf '%s' "$sim_json" | jq '[.devices[][] | select(.state == "Booted")] | length' 2>/dev/null || echo 0)"
       shutdown_cnt="$(( total_cnt - booted_cnt ))"
-      log_info "Fleet (${FLEET_PREFIX}-*): ${booted_cnt} booted, ${shutdown_cnt} shutdown (${total_cnt} total)"
+      log_info "Fleet (${FLEET_PREFIX}-*): ${booted_cnt} booted, ${shutdown_cnt} shutdown (${total_cnt} total) | All booted simulators: ${all_booted_cnt}"
     elif command -v node >/dev/null 2>&1; then
       local counts
       counts="$(printf '%s' "$sim_json" | node -e '
         const data = JSON.parse(require("fs").readFileSync(0, "utf8") || "{}");
         const prefix = process.argv[1];
-        const all = Object.values(data.devices || {}).flat().filter(d => (d.name || "").startsWith(prefix));
+        const flat = Object.values(data.devices || {}).flat();
+        const all = flat.filter(d => (d.name || "").startsWith(prefix));
         const booted = all.filter(d => d.state === "Booted").length;
-        console.log(`${booted} ${all.length - booted} ${all.length}`);
-      ' "${FLEET_PREFIX}-" 2>/dev/null || echo "0 0 0")"
-      read -r booted_cnt shutdown_cnt total_cnt <<< "$counts"
-      log_info "Fleet (${FLEET_PREFIX}-*): ${booted_cnt} booted, ${shutdown_cnt} shutdown (${total_cnt} total)"
+        const allBooted = flat.filter(d => d.state === "Booted").length;
+        console.log(`${booted} ${all.length - booted} ${all.length} ${allBooted}`);
+      ' "${FLEET_PREFIX}-" 2>/dev/null || echo "0 0 0 0")"
+      read -r booted_cnt shutdown_cnt total_cnt all_booted_cnt <<< "$counts"
+      log_info "Fleet (${FLEET_PREFIX}-*): ${booted_cnt} booted, ${shutdown_cnt} shutdown (${total_cnt} total) | All booted simulators: ${all_booted_cnt}"
     fi
   fi
 
@@ -571,8 +574,40 @@ start_simgrid_server() {
 }
 
 # ------------------------------------------------------------------------------
-# 7. Optional Cloudflare Quick Tunnel (--tunnel)
+# 7. Optional Public Tunnel (--tunnel: cloudflared with localhost.run fallback)
 # ------------------------------------------------------------------------------
+start_localhost_run_fallback() {
+  if ! command -v ssh >/dev/null 2>&1; then
+    return 1
+  fi
+  TUNNEL_LOG="$(mktemp -t simgrid-lhr.XXXXXX.log)"
+  log_info "Falling back to localhost.run SSH HTTPS tunnel -> http://127.0.0.1:${PORT}..."
+
+  ssh -o StrictHostKeyChecking=no \
+      -o UserKnownHostsFile=/dev/null \
+      -o ServerAliveInterval=30 \
+      -o ExitOnForwardFailure=yes \
+      -o BatchMode=yes \
+      -N -R "80:127.0.0.1:${PORT}" nokey@localhost.run >"$TUNNEL_LOG" 2>&1 &
+  TUNNEL_PID="$!"
+
+  local i
+  for i in $(seq 1 30); do
+    if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
+      TUNNEL_PID=""
+      return 1
+    fi
+    TUNNEL_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+\.(lhr\.life|localhost\.run)' "$TUNNEL_LOG" | head -n 1 || true)"
+    if [[ -n "$TUNNEL_URL" ]]; then
+      log_ok "localhost.run HTTPS Tunnel live: ${TUNNEL_URL}"
+      return 0
+    fi
+    sleep 0.5
+  done
+
+  return 1
+}
+
 start_cloudflare_tunnel() {
   TUNNEL_LOG="$(mktemp -t simgrid-tunnel.XXXXXX.log)"
   log_info "Launching cloudflared tunnel -> http://127.0.0.1:${PORT}..."
@@ -580,12 +615,13 @@ start_cloudflare_tunnel() {
   cloudflared tunnel --url "http://127.0.0.1:${PORT}" --no-autoupdate >"$TUNNEL_LOG" 2>&1 &
   TUNNEL_PID="$!"
 
+  local cf_failed=0
   local i
-  for i in $(seq 1 50); do
+  for i in $(seq 1 40); do
     if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
-      log_err "cloudflared exited unexpectedly. Logs:"
-      cat "$TUNNEL_LOG" >&2
-      exit 1
+      cf_failed=1
+      TUNNEL_PID=""
+      break
     fi
     TUNNEL_URL="$(grep -Eo 'https://[A-Za-z0-9-]+\.trycloudflare\.com' "$TUNNEL_LOG" | head -n 1 || true)"
     if [[ -n "$TUNNEL_URL" ]]; then
@@ -594,12 +630,26 @@ start_cloudflare_tunnel() {
     sleep 0.5
   done
 
-  if [[ -z "$TUNNEL_URL" ]]; then
-    log_warn "cloudflared is running (PID ${TUNNEL_PID}), but trycloudflare URL was not parsed within 25s."
-    log_warn "Check tunnel log: ${TUNNEL_LOG}"
-  else
+  if [[ -n "$TUNNEL_URL" ]]; then
     log_ok "Cloudflare Quick Tunnel live: ${TUNNEL_URL}"
+    return 0
   fi
+
+  if (( cf_failed )); then
+    log_warn "cloudflared quick tunnel failed (often HTTP 429 rate-limit on datacenter IPs):"
+    tail -n 5 "$TUNNEL_LOG" >&2 || true
+  else
+    log_warn "cloudflared did not return a URL within 20s; switching to fallback..."
+    kill "$TUNNEL_PID" 2>/dev/null || true
+    TUNNEL_PID=""
+  fi
+
+  if start_localhost_run_fallback; then
+    return 0
+  fi
+
+  log_warn "Could not open an automatic public tunnel. SimGrid is STILL running locally at http://127.0.0.1:${PORT}."
+  log_warn "You can access it via 'mthr bm desktop ashvin-mac' (open http://127.0.0.1:${PORT} in Safari) or an authenticated named cloudflared tunnel."
 }
 
 # ------------------------------------------------------------------------------
