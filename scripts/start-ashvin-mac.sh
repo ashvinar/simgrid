@@ -597,7 +597,7 @@ start_localhost_run_fallback() {
       TUNNEL_PID=""
       return 1
     fi
-    TUNNEL_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+\.(lhr\.life|localhost\.run)' "$TUNNEL_LOG" | head -n 1 || true)"
+    TUNNEL_URL="$(grep -Eo 'https://[A-Za-z0-9-]+\.lhr\.life' "$TUNNEL_LOG" | head -n 1 || true)"
     if [[ -n "$TUNNEL_URL" ]]; then
       log_ok "localhost.run HTTPS Tunnel live: ${TUNNEL_URL}"
       return 0
@@ -670,7 +670,7 @@ print_summary_banner() {
       | jq -r '
         "booted=\(.summary.booted // (.simulators | length) // "?")"
         + " idle=\(.summary.idle // "?")"
-        + " simRAM=\(.host.simFootprintGb // "?")GB/\(.host.hostRamGb // 64)GB"
+        + " simRAM=\(.host.simulatorRamGb // .host.simFootprintGb // .host.ramUsedGb // "?")GB/\(.host.ramTotalGb // .host.hostRamGb // 64)GB"
         + " cost=$\(.economics.costPerSimHourUsd // 0.0625)/sim-hr"
       ' 2>/dev/null || echo "ready")"
   fi
