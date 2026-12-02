@@ -372,6 +372,9 @@ export class SimDeckClient {
 
   authHeaders(extra = {}) {
     const headers = { ...extra };
+    if (!headers["Origin"] && !headers["origin"]) {
+      headers["Origin"] = this.baseUrl;
+    }
     if (this.token) {
       headers["X-SimDeck-Token"] = this.token;
       headers["Authorization"] = `Bearer ${this.token}`;

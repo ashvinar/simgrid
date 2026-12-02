@@ -261,6 +261,16 @@ export class SimDeckTileController {
     this.lastRenderAt = 0;
     this.iconHitboxes = [];
 
+    // Real live SimDeck screenshot-stream state (used in live mode whenever WebRTC has not delivered video frames)
+    this.liveFrameTimer = null;
+    this.liveFrameInFlight = false;
+    this.liveFrameCount = 0;
+    this.liveFrameFpsTs = 0;
+    this.liveFrameError = null;
+    this.liveFrameNudgeTimer = null;
+    this.webrtcHasVideo = false;
+    this._staggerOffsetMs = Math.floor(Math.random() * 600);
+
     this._bindEvents();
     this._setupVisibilityObservers();
   }
@@ -271,6 +281,7 @@ export class SimDeckTileController {
     if (this.mode === "mock") {
       this._activateCanvasMode("Mock preview mode");
     } else {
+      this._activateLiveFramesMode("Connecting live simulator frames");
       this.connectWebRTC();
     }
   }
@@ -278,6 +289,7 @@ export class SimDeckTileController {
   destroy() {
     this.destroyed = true;
     this._stopCanvasLoop();
+    this._stopLiveFrameStream();
     this._teardownVisibilityObservers();
     this._unbindEvents();
     this._closeWebRTC();
@@ -289,8 +301,11 @@ export class SimDeckTileController {
     this.mode = newMode;
     if (this.mode === "mock") {
       this._closeWebRTC();
+      this._stopLiveFrameStream();
       this._activateCanvasMode("Switched to mock preview");
     } else {
+      this._stopCanvasLoop();
+      this._activateLiveFramesMode("Switching to live simulator");
       this.connectWebRTC();
     }
   }
@@ -319,6 +334,8 @@ export class SimDeckTileController {
     this._closeControlWS();
     this.connectControlWS();
     if (this.mode === "live") {
+      this._activateLiveFramesMode("Refreshing live stream");
+      this._nudgeLiveFrame(true);
       this.connectWebRTC();
     } else {
       this._activateCanvasMode("Stream refreshed");
@@ -386,6 +403,8 @@ export class SimDeckTileController {
     this._log("sync", label);
     if (this.transport === "canvas") {
       this._renderCanvasNow();
+    } else if (this.transport === "live-frames") {
+      this._nudgeLiveFrame();
     }
   }
 
@@ -407,7 +426,10 @@ export class SimDeckTileController {
   async connectWebRTC() {
     if (this.destroyed) return;
     this._closeWebRTC();
-    this._setTransport("connecting");
+    this.webrtcHasVideo = false;
+    if (this.transport !== "live-frames") {
+      this._setTransport("connecting");
+    }
     this.rtcState = "connecting";
     this._emitStatus();
 
@@ -461,6 +483,17 @@ export class SimDeckTileController {
         }
       };
 
+      const promoteWebRtcIfReady = () => {
+        if (this.destroyed || this.pc !== pc || !this.videoEl) return;
+        if (this.videoEl.videoWidth > 0 && this.videoEl.videoHeight > 0) {
+          this.webrtcHasVideo = true;
+          this._stopLiveFrameStream();
+          this._setTransport("webrtc");
+          this._startStatsPolling();
+          this._log("webrtc", `Video streaming (${this.videoEl.videoWidth}x${this.videoEl.videoHeight})`);
+        }
+      };
+
       pc.ontrack = (event) => {
         if (!this.videoEl) return;
         const stream = event.streams?.[0] || new MediaStream([event.track]);
@@ -478,7 +511,10 @@ export class SimDeckTileController {
           // unsupported browser hint
         }
 
-        this.videoEl.play().catch(() => {});
+        this.videoEl.onloadeddata = promoteWebRtcIfReady;
+        this.videoEl.onplaying = promoteWebRtcIfReady;
+        this.videoEl.onresize = promoteWebRtcIfReady;
+        this.videoEl.play().then(promoteWebRtcIfReady).catch(() => {});
         this._log("webrtc", "Video track attached");
       };
 
@@ -486,13 +522,13 @@ export class SimDeckTileController {
         if (this.pc !== pc) return;
         this.rtcState = pc.connectionState;
         if (pc.connectionState === "connected") {
-          this._setTransport("webrtc");
-          this._startStatsPolling();
-          this._log("webrtc", `Connected (${this.streamConfig.profile} ${this.streamConfig.fps}fps)`);
+          promoteWebRtcIfReady();
+          this._log("webrtc", `ICE connected (${this.streamConfig.profile} ${this.streamConfig.fps}fps)`);
         } else if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
-          this._log("webrtc", `State: ${pc.connectionState}`);
+          this._log("webrtc", `ICE ${pc.connectionState} — streaming real live frames`);
+          this.webrtcHasVideo = false;
           if (this.mode === "live" && !this.destroyed) {
-            this._scheduleRtcReconnect();
+            this._activateLiveFramesMode("Live simulator frames (WebRTC ICE unavailable over tunnel)");
           }
         }
         this._emitStatus();
@@ -538,15 +574,16 @@ export class SimDeckTileController {
 
       if (payload?.mockMode === true) {
         this._closeWebRTC();
+        this._stopLiveFrameStream();
         this._activateCanvasMode("Server requested mockMode canvas");
         return;
       }
 
       if (!resp.ok || !payload?.sdp) {
-        const msg = payload?.error || `Offer HTTP ${resp.status}`;
-        this._log("webrtc", `Fallback to canvas (${msg})`);
+        const msg = payload?.error?.message || payload?.error || `Offer HTTP ${resp.status}`;
+        this._log("webrtc", `Live frames active (${msg})`);
         this._closeWebRTC();
-        this._activateCanvasMode(msg);
+        this._activateLiveFramesMode(`Live frames (${msg})`);
         return;
       }
 
@@ -561,14 +598,17 @@ export class SimDeckTileController {
         sdp: payload.sdp,
       });
 
-      this._setTransport("webrtc");
-      this._startStatsPolling();
       this._emitTelemetry();
     } catch (err) {
       if (this.destroyed) return;
-      this._log("webrtc", `Canvas fallback: ${err.message || err}`);
+      const msg = err?.message || String(err);
+      this._log("webrtc", `Live frames active (${msg})`);
       this._closeWebRTC();
-      this._activateCanvasMode("WebRTC unavailable");
+      if (this.mode === "mock") {
+        this._activateCanvasMode("WebRTC unavailable");
+      } else {
+        this._activateLiveFramesMode(`Live frames (${msg})`);
+      }
     }
   }
 
@@ -769,7 +809,7 @@ export class SimDeckTileController {
       }
     }
 
-    if ((!sent || this.transport === "canvas") && this.ws?.readyState === "open") {
+    if ((!sent || this.transport === "canvas" || this.transport === "live-frames") && this.ws?.readyState === WebSocket.OPEN) {
       try {
         this.ws.send(payload);
         sent = true;
@@ -778,8 +818,12 @@ export class SimDeckTileController {
       }
     }
 
-    // Apply optimistic mock state update for immediate canvas responsiveness
-    this._applyOptimisticMockControl(message);
+    // Apply optimistic mock state update only in mock mode
+    if (this.mode === "mock") {
+      this._applyOptimisticMockControl(message);
+    } else if (this.transport === "live-frames" && (message.type !== "touch" || message.phase === "ended")) {
+      this._nudgeLiveFrame();
+    }
     if (message.type !== "touch" || message.phase !== "moved") {
       this._log(
         "ctrl",
@@ -797,7 +841,7 @@ export class SimDeckTileController {
       try {
         this.controlChannel.send(msg);
       } catch {}
-    } else if (this.transport === "webrtc" && this.ws?.readyState === "open") {
+    } else if (this.transport === "webrtc" && this.ws?.readyState === WebSocket.OPEN) {
       try {
         this.ws.send(msg);
       } catch {}
@@ -815,7 +859,9 @@ export class SimDeckTileController {
       this.lastTypedText = actionPayload.text;
     }
 
-    this._applyOptimisticRestAction(actionPayload);
+    if (this.mode === "mock") {
+      this._applyOptimisticRestAction(actionPayload);
+    }
 
     const resp = await fetch(url, {
       method: "POST",
@@ -838,9 +884,11 @@ export class SimDeckTileController {
     this._log("action", `${actionPayload.action}${actionPayload.url ? ` ${actionPayload.url}` : ""}`);
     if (this.transport === "canvas") {
       this._renderCanvasNow();
+    } else if (this.transport === "live-frames") {
+      this._nudgeLiveFrame();
     }
     if (!resp.ok) {
-      throw new Error(data?.error || `Action HTTP ${resp.status}`);
+      throw new Error(data?.error?.message || data?.error || `Action HTTP ${resp.status}`);
     }
     return data;
   }
@@ -881,6 +929,13 @@ export class SimDeckTileController {
 
     if (this.transport === "webrtc") {
       this._sendStreamControl(next);
+    }
+    if (this.transport === "live-frames") {
+      if (next) {
+        this._startLiveFrameStream();
+      } else {
+        this._stopLiveFrameStream();
+      }
     }
     if (this.transport === "canvas") {
       if (next) {
@@ -934,8 +989,8 @@ export class SimDeckTileController {
 
       this.sendControl({ type: "touch", x, y, phase: "ended" });
 
-      // Check interactive tap on mock canvas (short drag < 0.04)
-      if (this.transport === "canvas" && this.dragTrail.length > 0) {
+      // Check interactive tap on mock canvas ONLY in mock mode
+      if (this.mode === "mock" && this.transport === "canvas" && this.dragTrail.length > 0) {
         const start = this.dragTrail[0];
         const dist = Math.hypot(x - start.x, y - start.y);
         if (dist < 0.045) {
@@ -998,7 +1053,7 @@ export class SimDeckTileController {
     this.ripples.push({ x, y, start: performance.now() });
     if (this.ripples.length > 10) this.ripples.shift();
 
-    if (this.rippleLayerEl && this.transport === "webrtc") {
+    if (this.rippleLayerEl && (this.transport === "webrtc" || this.transport === "live-frames")) {
       const dot = document.createElement("span");
       dot.className = "touch-ripple";
       dot.style.left = `${x * 100}%`;
@@ -1009,7 +1064,134 @@ export class SimDeckTileController {
   }
 
   // ==========================================================================
-  // INTERACTIVE MOCK CANVAS RENDERER (iPhone 17 · iOS 27.0)
+  // REAL LIVE SIMDECK FRAME STREAM (Works over ANY HTTP/HTTPS tunnel + NAT)
+  // ==========================================================================
+  _activateLiveFramesMode(reason) {
+    this._stopCanvasLoop();
+    this._setTransport("live-frames");
+    if (reason) this._log("live", reason);
+    this._startLiveFrameStream();
+  }
+
+  _liveFrameIntervalMs() {
+    return this.captureWheel ? 280 : 1400;
+  }
+
+  _startLiveFrameStream() {
+    if (this.destroyed || !this.isForeground || this.transport !== "live-frames") return;
+    clearTimeout(this.liveFrameTimer);
+    this.liveFrameFpsTs = performance.now();
+    this.liveFrameCount = 0;
+
+    const initialDelay = this.captureWheel ? 0 : this._staggerOffsetMs;
+    this.liveFrameTimer = setTimeout(() => this._pollLiveFrameLoop(), initialDelay);
+  }
+
+  _stopLiveFrameStream() {
+    clearTimeout(this.liveFrameTimer);
+    clearTimeout(this.liveFrameNudgeTimer);
+    this.liveFrameTimer = null;
+    this.liveFrameNudgeTimer = null;
+  }
+
+  _nudgeLiveFrame(immediate = false) {
+    if (this.destroyed || !this.isForeground || this.transport !== "live-frames") return;
+    clearTimeout(this.liveFrameNudgeTimer);
+    if (immediate) {
+      this._fetchAndDrawLiveFrame();
+      return;
+    }
+    this.liveFrameNudgeTimer = setTimeout(() => {
+      this._fetchAndDrawLiveFrame();
+      setTimeout(() => {
+        if (!this.destroyed && this.isForeground && this.transport === "live-frames") {
+          this._fetchAndDrawLiveFrame();
+        }
+      }, 420);
+    }, 120);
+  }
+
+  async _pollLiveFrameLoop() {
+    if (this.destroyed || !this.isForeground || this.transport !== "live-frames") return;
+    await this._fetchAndDrawLiveFrame();
+    if (this.destroyed || !this.isForeground || this.transport !== "live-frames") return;
+    this.liveFrameTimer = setTimeout(() => this._pollLiveFrameLoop(), this._liveFrameIntervalMs());
+  }
+
+  async _fetchAndDrawLiveFrame() {
+    if (this.liveFrameInFlight || this.destroyed || !this.canvasEl) return;
+    this.liveFrameInFlight = true;
+    const started = performance.now();
+    try {
+      const apiKey = this.apiKeyProvider();
+      const url = buildSimDeckUrl(
+        `/simdeck/api/simulators/${encodeURIComponent(this.udid)}/screenshot.png?t=${Date.now()}`,
+        apiKey
+      );
+      const resp = await fetch(url, {
+        cache: "no-store",
+        headers: buildAuthHeaders(apiKey),
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const blob = await resp.blob();
+      if (this.destroyed || this.transport !== "live-frames" || !this.canvasEl) return;
+
+      const bitmap = await createImageBitmap(blob);
+      try {
+        const canvas = this.canvasEl;
+        if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+        }
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        }
+        this.telemetry.width = bitmap.width;
+        this.telemetry.height = bitmap.height;
+        this.telemetry.rttMs = Math.max(1, Math.round(performance.now() - started));
+        this.liveFrameError = null;
+        this.liveFrameCount += 1;
+        const elapsedSec = (performance.now() - this.liveFrameFpsTs) / 1000;
+        if (elapsedSec >= 1.5) {
+          this.telemetry.fps = Math.max(1, Math.round(this.liveFrameCount / elapsedSec));
+          this.liveFrameCount = 0;
+          this.liveFrameFpsTs = performance.now();
+        }
+        this._emitTelemetry();
+      } finally {
+        bitmap.close();
+      }
+    } catch (err) {
+      this.liveFrameError = err?.message || String(err);
+      this._drawLiveStatusPlaceholder(this.liveFrameError);
+    } finally {
+      this.liveFrameInFlight = false;
+    }
+  }
+
+  _drawLiveStatusPlaceholder(errorText) {
+    const canvas = this.canvasEl;
+    if (!canvas || this.liveFrameCount > 0) return;
+    canvas.width = 393;
+    canvas.height = 852;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#0b0f18";
+    ctx.fillRect(0, 0, 393, 852);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(this.name || "Simulator", 196, 390);
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = "500 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`Live stream: ${errorText || "connecting..."}`, 196, 424);
+  }
+
+  // ==========================================================================
+  // INTERACTIVE MOCK CANVAS RENDERER (iPhone 17 · iOS 27.0 — mock mode only)
   // ==========================================================================
   _setTransport(next) {
     this.transport = next;

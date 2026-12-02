@@ -286,7 +286,16 @@ export function createServer(options = {}) {
     for (const [k, v] of Object.entries(req.headers)) {
       const lower = k.toLowerCase();
       if (HOP_BY_HOP_HEADERS.has(lower)) continue;
-      if (lower === "x-simgrid-key" || lower === "authorization" || lower === "x-simdeck-token") continue;
+      if (
+        lower === "x-simgrid-key" ||
+        lower === "authorization" ||
+        lower === "x-simdeck-token" ||
+        lower === "origin" ||
+        lower === "referer" ||
+        lower === "cookie"
+      ) {
+        continue;
+      }
       if (v !== undefined) forwardHeaders[k] = v;
     }
     const headers = simdeckClient.authHeaders(forwardHeaders);
@@ -817,6 +826,7 @@ export function createServer(options = {}) {
       if (currentMode === "live") {
         const upstreamUrl = simdeckClient.controlSocketUrl(udid);
         const upstreamWs = new WebSocket(upstreamUrl, {
+          origin: simdeckClient.baseUrl,
           headers: simdeckClient.authHeaders(),
         });
         upstreamSockets.add(upstreamWs);
