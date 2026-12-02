@@ -378,15 +378,7 @@ class SharedUdidStream {
 
     const cleanupViewer = () => {
       this.viewers.delete(ws);
-      if (this.viewers.size === 0 && !this.closed) {
-        clearTimeout(this.teardownTimer);
-        this.teardownTimer = setTimeout(() => {
-          if (this.viewers.size === 0) {
-            this.close();
-          }
-        }, IDLE_TEARDOWN_GRACE_MS);
-        this.teardownTimer.unref?.();
-      }
+      this._armIdleTeardown();
     };
 
     ws.on("close", cleanupViewer);
@@ -396,6 +388,30 @@ class SharedUdidStream {
       void this._connectLoopbackWebRTC();
     } else if (this.state === "streaming") {
       this.requestKeyframe();
+    }
+  }
+
+  /** Closes the stream if nobody is watching once the grace period runs out. */
+  _armIdleTeardown() {
+    if (this.viewers.size > 0 || this.closed) return;
+    clearTimeout(this.teardownTimer);
+    this.teardownTimer = setTimeout(() => {
+      if (this.viewers.size === 0) {
+        this.close();
+      }
+    }, IDLE_TEARDOWN_GRACE_MS);
+    this.teardownTimer.unref?.();
+  }
+
+  /**
+   * Connects the loopback peer before any viewer exists (called when a session is leased), so the
+   * first viewer finds a keyframe waiting instead of paying SimDeck's 2-8s encoder start.
+   */
+  prewarm() {
+    if (this.closed || this.viewers.size > 0) return;
+    this._armIdleTeardown();
+    if (!this.pc && !this.connecting && !this.retryTimer) {
+      void this._connectLoopbackWebRTC();
     }
   }
 
@@ -637,9 +653,10 @@ class SharedUdidStream {
       this.lastProgressAt = performance.now();
       this.failedAttempts = 0;
     }
-    if (this.closed || this.viewers.size === 0) return;
-    if (!au.avcC || !au.codec) return;
-    this.framesForwarded += 1;
+    if (this.closed || !au.avcC || !au.codec) return;
+    // A warm peer with nobody watching only needs to keep the latest keyframe and codec config.
+    if (this.viewers.size === 0 && !au.isKeyframe) return;
+    if (this.viewers.size > 0) this.framesForwarded += 1;
 
     const configMsg = {
       type: "config",
@@ -751,6 +768,15 @@ export class H264StreamBridge {
   }
 
   attachViewer(udid, ws, opts = {}) {
+    this._streamFor(udid, opts).addViewer(ws, opts);
+  }
+
+  /** Starts a simulator's stream ahead of its first viewer; it is dropped again if none arrives. */
+  prewarm(udid, opts = {}) {
+    this._streamFor(udid, opts).prewarm();
+  }
+
+  _streamFor(udid, opts) {
     let stream = this.streams.get(udid);
     if (!stream || stream.closed) {
       stream = new SharedUdidStream({
@@ -768,7 +794,7 @@ export class H264StreamBridge {
       });
       this.streams.set(udid, stream);
     }
-    stream.addViewer(ws, opts);
+    return stream;
   }
 
   getStats() {

@@ -146,6 +146,10 @@ SIMGRID_URL=http://127.0.0.1:8787 npm run smoke
 #    browser tile receives (fps, first frame, stalls) plus SimDeck encoder, host and per-sim stats
 npm run bench -- --duration 60 --profile low --fps 15 --out benchmarks/raw/my-run.json
 
+# Run by the launcher on every start: turn off the simulator log subsystem that floods a driven
+# fleet (cut logging CPU from 3.9 to 2.3 cores on ashvin-mac). `--reset` restores the default.
+./scripts/quiet-sim-logs.sh
+
 # 5. Live only: drive all 16 and record per-action p50/p95 latency
 npm run demo -- --rounds 3 --json benchmarks/raw/my-choreo.json
 

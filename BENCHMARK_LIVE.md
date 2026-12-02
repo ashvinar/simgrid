@@ -23,9 +23,11 @@ in [`benchmarks/raw/`](benchmarks/raw/) (index: [`benchmarks/README.md`](benchma
 idle it holds a flat 15.0 fps on all 16 streams with zero stalls and a 74 ms p95 frame gap.
 
 **What is still not smooth:** every time choreo fires an action at all 16 simulators in the same
-instant (home, launch/openUrl, swipe), each stream freezes once for roughly 1.5–3 s. Those freezes are
-the only stalls left; none occur between bursts. That is host capacity under a synchronized 16-way
-spike, not the bridge or the encoder (section 6).
+instant (home, launch/openUrl, swipe), each stream freezes once. Those freezes are the only stalls
+left; none occur between bursts. They are the host hitting 0 % idle CPU for 1–1.5 s, not the bridge
+or the encoder (section 6). A second round of work (section 8) cut the time streams spend frozen
+from 21 % to 12–15 % by removing a simulator log flood, and made the first frame instant for a
+simulator that has just been leased.
 
 **No SimDeck encoder is `strained`/`overloaded` on `auto` or `software`. On `hardware` 13 of 16 are.**
 Keep `--video-codec auto`. `--stream-quality tiny` produces the same 330×720 stream as `low` and is
@@ -150,9 +152,9 @@ H.264 WebSocket, and tests for the bridge, the action adapter and process accoun
 
 | Check | Result |
 |---|---|
-| `npm test` (local, Node 22) | 18 tests, 18 pass |
-| `npm test` on `ashvin-mac` (Node 26.14), final build | 18 tests, 18 pass |
-| `npm run smoke` against the live stack, fleet idle | 12 / 12 on the fixed build and again on the tuned build |
+| `npm test` (local, Node 22) | 19 tests, 19 pass |
+| `npm test` on `ashvin-mac` (Node 26.14), final build | 19 tests, 19 pass |
+| `npm run smoke` against the live stack, fleet idle | 12 / 12 on the fixed, tuned and final builds |
 | `npm run smoke` against a mock server | 12 / 12 |
 | Running stack | server and choreo restarted on the final code; 16/16 leased and streaming at the end of the run |
 
@@ -212,9 +214,8 @@ case here.
   audio-accessory XPC service that is not running on this host; each iteration makes `configd`
   serialize its store. `sudo killall audiomxd` was tried once: it restarted straight back into the
   loop (57 % + 40 %). This is a host image issue for Mount Thor.
-- **`diagnosticd` still costs 0.8–4 cores during bursts** (17 processes, one per simulator plus the
-  host's). Something holds a live log subscription; SIP blocks sampling it, so the subscriber was not
-  identified. It is near zero when the fleet is idle.
+- **Logging still costs about 2.3 cores under load** after the fix in section 8, mostly a `backboardd`
+  fault that cannot be silenced from inside the simulator. It is near zero when the fleet is idle.
 - **The 24 GB MLX process** shares the host and its memory compressor (section 2). It was left running.
 - **SimDeck limits that SimGrid can only work around:** the 5 s keyframe wait on offers (cold first
   frame is still 2–8 s), serial accessibility snapshots (a 16-way sweep takes 7 s idle and up to 19 s
@@ -224,7 +225,68 @@ case here.
   CPU tile was corrected here.
 - **The README's fleet table is an idle measurement** and now says so; it was not re-measured.
 
-## 8. Reproduce
+## 8. Second round: where the CPU goes in a burst
+
+Sampling SimDeck and the host every 500 ms across choreo's bursts shows what a freeze is: host CPU
+idle drops to **0 %** for 1–1.5 s, SimDeck's own `/api/metrics` takes 300–1160 ms to answer instead
+of ~2 ms, capture/encode/send collapse to 2–7 fps, and the backlog is flushed in one clump
+afterwards. All 18 cores are pinned; the streaming path is starved along with everything else.
+
+**Raising priority does not help.** `renice -20` on the SimDeck binary and the SimGrid server left
+the frozen share unchanged (21.3 % → 22.3 %); priorities were restored. The frame source inside each
+simulator is what starves, so the spike itself has to shrink.
+
+**A third of the fleet's CPU under load was logging.** Simulators run with live log streaming on
+(`STREAM_LIVE`, which `log config` refuses to change inside a simulator), so each log line is paid
+for in the emitting process, the simulator's `diagnosticd` and the host's `diagnosticd`. Measured
+from process CPU-time deltas over 60 s of choreo:
+
+| | Before | After |
+|---|---:|---:|
+| `dtuhidd` + `diagnosticd` + `logd`, all simulators + host | 3.93 cores | 2.25 cores |
+| Host `diagnosticd` alone | 0.73 cores | 0.35 cores |
+
+90 % of the log volume was one subsystem: `dtuhidd` (the HID daemon SimDeck injects input through)
+logging ~2,600 lines/s per simulator under `com.apple.dt.coredevice`. Per-subsystem configuration
+*is* allowed in a simulator, so `scripts/quiet-sim-logs.sh` turns that subsystem off on every fleet
+simulator and the launcher runs it at start (`--reset` undoes it). What is left is mostly `backboardd`
+logging an `IOSurfaceQueryTransactionList` fault several hundred times a second per simulator; it has
+no subsystem and per-process configuration is refused, so it stays.
+
+Effect on the streams, same build otherwise, 100 s windows with 12 bursts each:
+
+| Run | Time frozen | Stalls | fps p50 | Gap p95 |
+|---|---:|---:|---:|---:|
+| `45` before | 21.3 % | 305 | 12.3 | 128 ms |
+| `46` after | 11.9 % | 192 | 13.2 | 116 ms |
+| `55` final build | 12.3 % | 194 | 13.5 | 93 ms |
+| `56` final build | 15.3 % | 198 | 13.0 | 97 ms |
+| `52` final build, 90 s | 13.4 % | 181 | 12.5 | 161 ms |
+
+"Time frozen" is the share of the window each stream spent in gaps longer than 500 ms, averaged over
+the 16 streams. Run-to-run spread is about ±15 %, so read this as roughly 21 % → 12–15 %, not as a
+precise figure. Choreo also got faster, which puts more bursts in a window:
+
+| Stage, p50 / p95 | Tuned (`42`) | Final (`54`, 5 rounds) |
+|---|---:|---:|
+| `home` ×16 | 1497 / 3724 ms | 1861 / 2880 ms |
+| `toggleAppearance` | 334 / 1048 ms | 332 / 401 ms |
+| `launch` / `openUrl` ×16 | 2305 / 3319 ms | 1355 / 1541 ms |
+| `swipe` ×16 | 3662 / 4860 ms | 3096 / 3567 ms |
+| accessibility tree ×16, 0 % empty | 14 430 / 18 934 ms | 10 326 / 13 412 ms |
+
+**Pre-warm on lease.** `POST /api/v1/sessions` now starts that simulator's loopback stream
+immediately and keeps it for 30 s. Leasing all 16 and attaching viewers 8 s later gave a first frame
+in **3 ms** on every stream (run `51`), against 2–8 s cold.
+
+Averaged over a minute of choreo the host uses about 6 of its 18 cores; it is only the synchronized
+instants that saturate. The remaining consumers, in cores: `diagnosticd` 1.1, `backboardd` 1.0,
+`dtuhidd` 0.8, `audiomxd` 0.6, `SpringBoard` 0.4, `configd` 0.4.
+
+Final-build checks: `npm test` 19 / 19 locally and on the Mac, live smoke 12 / 12, idle fleet still
+15 fps at a 71 ms p95 gap (run `50`).
+
+## 9. Reproduce
 
 ```bash
 # server + choreo (ashvin-mac)

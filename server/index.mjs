@@ -293,6 +293,13 @@ export function createServer(options = {}) {
     sessionManager.on(evtName, (payload) => broadcastWsEvent(evtName, payload));
   }
 
+  // A leased simulator is usually watched within seconds: start its stream now so the first frame is waiting.
+  sessionManager.on("session:acquired", ({ session }) => {
+    if (currentMode === "live" && session?.udid) {
+      h264Bridge.prewarm(session.udid, { profile: "low", fps: 15 });
+    }
+  });
+
   function isAuthorized(req, urlObj) {
     if (!apiKey) return true;
     const provided = extractApiKey(req, urlObj);

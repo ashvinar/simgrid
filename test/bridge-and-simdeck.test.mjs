@@ -157,6 +157,36 @@ describe("Per-simulator process accounting", () => {
   });
 });
 
+describe("H.264 bridge pre-warming", () => {
+  it("starts a simulator's stream before any viewer attaches and reuses it for the first viewer", async () => {
+    let offers = 0;
+    const simdeckClient = {
+      async postWebRtcOffer() {
+        offers += 1;
+        await sleep(20);
+        throw new Error("no SimDeck in tests");
+      },
+    };
+    const bridge = new H264StreamBridge(simdeckClient);
+    try {
+      bridge.prewarm("UDID-WARM", { profile: "low", fps: 15 });
+      bridge.prewarm("UDID-WARM", { profile: "low", fps: 15 });
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline && offers === 0) await sleep(25);
+      assert.equal(offers, 1, "one offer for the pre-warmed simulator, however often it is leased");
+      assert.equal(bridge.getStats().activeStreams, 1);
+      assert.equal(bridge.getStats().streams[0].viewers, 0);
+
+      const ws = new FakeViewerSocket();
+      bridge.attachViewer("UDID-WARM", ws, { profile: "low", fps: 15 });
+      assert.equal(bridge.getStats().activeStreams, 1, "the viewer joins the pre-warmed stream");
+      assert.equal(bridge.getStats().streams[0].viewers, 1);
+    } finally {
+      bridge.closeAll();
+    }
+  });
+});
+
 describe("H.264 bridge against a failing SimDeck", () => {
   it("admits offers a few at a time and retries a failed offer with a new client id", async () => {
     let inFlight = 0;

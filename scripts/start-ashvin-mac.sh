@@ -539,6 +539,16 @@ ensure_dependencies() {
 # ------------------------------------------------------------------------------
 # 6. Launch SimGrid server & wait for /api/v1/health
 # ------------------------------------------------------------------------------
+# Turn off the log subsystem that floods a driven fleet (see scripts/quiet-sim-logs.sh).
+quiet_simulator_logs() {
+  local out
+  if out="$("${SCRIPT_DIR}/quiet-sim-logs.sh" --prefix "$FLEET_PREFIX" 2>&1)"; then
+    log_ok "$out"
+  else
+    log_warn "Could not quiet simulator logs (streams will stall more under load): ${out}"
+  fi
+}
+
 start_simgrid_server() {
   SERVER_LOG="$(mktemp -t simgrid-server.XXXXXX.log)"
   log_info "Starting SimGrid server in live mode on http://127.0.0.1:${PORT}..."
@@ -738,6 +748,7 @@ main() {
 
   ensure_simdeck_daemon
   ensure_dependencies
+  quiet_simulator_logs
   start_simgrid_server
 
   if (( ENABLE_TUNNEL )); then

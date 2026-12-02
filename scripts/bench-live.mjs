@@ -311,6 +311,8 @@ function watchStream(sim, deadline) {
         kbps: activeS > 0 ? round((stat.bytes * 8) / 1000 / activeS) : 0,
         gapMs: { p50: percentile(gaps, 50), p95: percentile(gaps, 95), p99: percentile(gaps, 99), max: gaps.length ? Math.max(...gaps) : null },
         stalls: gaps.filter((g) => g > STALL_GAP_MS).length,
+        // Total time this stream spent frozen (sum of every gap over the stall threshold).
+        stalledMs: Math.round(gaps.filter((g) => g > STALL_GAP_MS).reduce((a, g) => a + g, 0)),
       });
     };
     const timer = setTimeout(() => ws.close(1000), Math.max(0, deadline - performance.now()));
@@ -399,6 +401,7 @@ async function main() {
     gapP95Ms: { p50: percentile(live.map((s) => s.gapMs.p95), 50), max: live.length ? Math.max(...live.map((s) => s.gapMs.p95)) : null },
     worstGapMs: live.length ? Math.max(...live.map((s) => s.gapMs.max)) : null,
     stalls: streams.reduce((a, s) => a + s.stalls, 0),
+    frozenPercent: round((100 * streams.reduce((a, s) => a + s.stalledMs, 0)) / (streams.length * DURATION_S * 1000), 2),
     bridgeReconnects: bridge ? bridge.streams.reduce((a, s) => a + (s.reconnects || 0), 0) : null,
     totalKbps: round(live.reduce((a, s) => a + s.kbps, 0)),
   };
@@ -422,7 +425,7 @@ async function main() {
 
   console.log(
     `[bench:${LABEL}] video on ${aggregate.streamsWithVideo}/${aggregate.streamsRequested} | fps min/p50/max ${aggregate.fps.min}/${aggregate.fps.p50}/${aggregate.fps.max}` +
-      ` | first frame p50/p95 ${aggregate.firstFrameMs.p50}/${aggregate.firstFrameMs.p95}ms | gap p95 ${aggregate.gapP95Ms.p50}ms worst ${aggregate.worstGapMs}ms | stalls ${aggregate.stalls} | reconnects ${aggregate.bridgeReconnects ?? "n/a"}`
+      ` | first frame p50/p95 ${aggregate.firstFrameMs.p50}/${aggregate.firstFrameMs.p95}ms | gap p95 ${aggregate.gapP95Ms.p50}ms worst ${aggregate.worstGapMs}ms | stalls ${aggregate.stalls} (${aggregate.frozenPercent}% of time frozen) | reconnects ${aggregate.bridgeReconnects ?? "n/a"}`
   );
   console.log(
     `[bench:${LABEL}] simdeck active_streams=${simdeckMid.active_streams} encoders=${JSON.stringify(report.simdeck.window.encoderModes)} overload=${JSON.stringify(report.simdeck.window.overloadStates)}` +
