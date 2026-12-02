@@ -1,12 +1,79 @@
+import { execFile } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import WebSocket, { WebSocketServer } from "ws";
 import { SessionError, SessionManager } from "./session-manager.mjs";
 import { SIMDECK_URL, SimDeckClient, SimDeckError } from "./simdeck-client.mjs";
 import { EMPIRICAL_BENCHMARKS, calculateUnitEconomics } from "./telemetry.mjs";
+
+const execFileAsync = promisify(execFile);
+
+const FRAME_CACHE = new Map();
+const FRAME_INFLIGHT = new Map();
+let activeTranscodes = 0;
+const transcodeWaiters = [];
+
+function acquireTranscodeSlot() {
+  if (activeTranscodes < 4) {
+    activeTranscodes += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => transcodeWaiters.push(resolve));
+}
+
+function releaseTranscodeSlot() {
+  const next = transcodeWaiters.shift();
+  if (next) {
+    next();
+  } else {
+    activeTranscodes = Math.max(0, activeTranscodes - 1);
+  }
+}
+
+async function transcodePngToJpeg(pngBuffer, maxDim, quality) {
+  if (process.platform !== "darwin") {
+    return { buffer: pngBuffer, contentType: "image/png" };
+  }
+  await acquireTranscodeSlot();
+  const id = crypto.randomBytes(6).toString("hex");
+  const tmpDir = os.tmpdir();
+  const inPath = path.join(tmpDir, `simgrid-in-${id}.png`);
+  const outPath = path.join(tmpDir, `simgrid-out-${id}.jpg`);
+  try {
+    await fsp.writeFile(inPath, pngBuffer);
+    await execFileAsync(
+      "/usr/bin/sips",
+      [
+        "-Z",
+        String(maxDim),
+        "-s",
+        "format",
+        "jpeg",
+        "-s",
+        "formatOptions",
+        String(quality),
+        inPath,
+        "--out",
+        outPath,
+      ],
+      { timeout: 3500 }
+    );
+    const jpgBuffer = await fsp.readFile(outPath);
+    return { buffer: jpgBuffer, contentType: "image/jpeg" };
+  } catch {
+    return { buffer: pngBuffer, contentType: "image/png" };
+  } finally {
+    releaseTranscodeSlot();
+    fsp.unlink(inPath).catch(() => {});
+    fsp.unlink(outPath).catch(() => {});
+  }
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -575,6 +642,47 @@ export function createServer(options = {}) {
       const body = await readJsonBody(req, { required: true });
       const result = await sessionManager.broadcastAction(body);
       sendJson(res, 200, result);
+      return;
+    }
+
+    // Fast downscaled JPEG live frame endpoint: GET /api/v1/simulators/:udid/frame.jpg?w=360&q=66
+    const simFrameMatch = pathname.match(/^\/api\/v1\/simulators\/([^/]+)\/frame\.jpg$/);
+    if (method === "GET" && simFrameMatch) {
+      const udid = decodeURIComponent(simFrameMatch[1]);
+      const rawW = Number(urlObj.searchParams.get("w") || 360);
+      const rawQ = Number(urlObj.searchParams.get("q") || 68);
+      const maxDim = Number.isFinite(rawW) ? Math.min(1200, Math.max(160, Math.round(rawW))) : 360;
+      const quality = Number.isFinite(rawQ) ? Math.min(92, Math.max(35, Math.round(rawQ))) : 68;
+      const cacheKey = `${udid}:${maxDim}:${quality}`;
+      const now = Date.now();
+      const cached = FRAME_CACHE.get(cacheKey);
+      if (cached && now - cached.ts < 180) {
+        sendBuffer(res, 200, cached.buffer, cached.contentType);
+        return;
+      }
+
+      let pending = FRAME_INFLIGHT.get(cacheKey);
+      if (!pending) {
+        pending = (async () => {
+          const png =
+            currentMode === "live"
+              ? await simdeckClient.getScreenshot(udid, { bezel: false })
+              : sessionManager.getMockScreenshotPng(udid);
+          const result = await transcodePngToJpeg(png, maxDim, quality);
+          FRAME_CACHE.set(cacheKey, { ...result, ts: Date.now() });
+          if (FRAME_CACHE.size > 96) {
+            const oldestKey = FRAME_CACHE.keys().next().value;
+            FRAME_CACHE.delete(oldestKey);
+          }
+          return result;
+        })().finally(() => {
+          FRAME_INFLIGHT.delete(cacheKey);
+        });
+        FRAME_INFLIGHT.set(cacheKey, pending);
+      }
+
+      const frame = await pending;
+      sendBuffer(res, 200, frame.buffer, frame.contentType);
       return;
     }
 

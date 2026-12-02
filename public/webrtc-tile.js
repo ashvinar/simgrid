@@ -108,6 +108,35 @@ function isLocalHost() {
   );
 }
 
+const DEFAULT_REMOTE_ICE_SERVERS = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+];
+
+const MAX_CONCURRENT_FRAME_FETCHES = 4;
+let activeFrameFetches = 0;
+const frameFetchHighQueue = [];
+const frameFetchLowQueue = [];
+
+function acquireFrameFetchSlot(highPriority = false) {
+  if (activeFrameFetches < MAX_CONCURRENT_FRAME_FETCHES) {
+    activeFrameFetches += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    (highPriority ? frameFetchHighQueue : frameFetchLowQueue).push(resolve);
+  });
+}
+
+function releaseFrameFetchSlot() {
+  const next = frameFetchHighQueue.shift() || frameFetchLowQueue.shift();
+  if (next) {
+    next();
+  } else {
+    activeFrameFetches = Math.max(0, activeFrameFetches - 1);
+  }
+}
+
 async function fetchIceServers(apiKey) {
   const key = apiKey || "";
   if (cachedIcePromise && cachedIceKey === key) {
@@ -119,12 +148,17 @@ async function fetchIceServers(apiKey) {
       const resp = await fetch(buildSimDeckUrl("/simdeck/api/health", key), {
         headers: buildAuthHeaders(key),
       });
-      if (!resp.ok) return [];
+      if (!resp.ok) {
+        return isLocalHost() ? [] : DEFAULT_REMOTE_ICE_SERVERS;
+      }
       const data = await resp.json();
       const servers = data?.iceServers || data?.webrtc?.iceServers || [];
-      return Array.isArray(servers) ? servers : [];
+      if (Array.isArray(servers) && servers.length > 0) {
+        return servers;
+      }
+      return isLocalHost() ? [] : DEFAULT_REMOTE_ICE_SERVERS;
     } catch {
-      return [];
+      return isLocalHost() ? [] : DEFAULT_REMOTE_ICE_SERVERS;
     }
   })();
   return cachedIcePromise;
@@ -442,7 +476,21 @@ export class SimDeckTileController {
       const pc = new RTCPeerConnection({ iceServers });
       this.pc = pc;
 
-      pc.addTransceiver("video", { direction: "recvonly" });
+      const transceiver = pc.addTransceiver("video", { direction: "recvonly" });
+      try {
+        if (typeof transceiver.setCodecPreferences === "function" && typeof RTCRtpReceiver?.getCapabilities === "function") {
+          const caps = RTCRtpReceiver.getCapabilities("video");
+          if (caps?.codecs?.length) {
+            const h264 = caps.codecs.filter((c) => c.mimeType?.toLowerCase() === "video/h264");
+            const rest = caps.codecs.filter((c) => c.mimeType?.toLowerCase() !== "video/h264");
+            if (h264.length > 0) {
+              transceiver.setCodecPreferences([...h264, ...rest]);
+            }
+          }
+        }
+      } catch {
+        // ignore if browser disallows setCodecPreferences
+      }
 
       const controlChannel = pc.createDataChannel("simdeck-control", { ordered: true });
       const telemetryChannel = pc.createDataChannel("simdeck-telemetry", {
@@ -1074,7 +1122,7 @@ export class SimDeckTileController {
   }
 
   _liveFrameIntervalMs() {
-    return this.captureWheel ? 280 : 1400;
+    return this.captureWheel ? 110 : 520;
   }
 
   _startLiveFrameStream() {
@@ -1107,8 +1155,8 @@ export class SimDeckTileController {
         if (!this.destroyed && this.isForeground && this.transport === "live-frames") {
           this._fetchAndDrawLiveFrame();
         }
-      }, 420);
-    }, 120);
+      }, 280);
+    }, 80);
   }
 
   async _pollLiveFrameLoop() {
@@ -1121,11 +1169,17 @@ export class SimDeckTileController {
   async _fetchAndDrawLiveFrame() {
     if (this.liveFrameInFlight || this.destroyed || !this.canvasEl) return;
     this.liveFrameInFlight = true;
+    await acquireFrameFetchSlot(Boolean(this.captureWheel));
     const started = performance.now();
     try {
+      if (this.destroyed || !this.isForeground || this.transport !== "live-frames" || !this.canvasEl) {
+        return;
+      }
       const apiKey = this.apiKeyProvider();
+      const maxDim = this.captureWheel ? 780 : 340;
+      const quality = this.captureWheel ? 78 : 66;
       const url = buildSimDeckUrl(
-        `/simdeck/api/simulators/${encodeURIComponent(this.udid)}/screenshot.png?t=${Date.now()}`,
+        `/api/v1/simulators/${encodeURIComponent(this.udid)}/frame.jpg?w=${maxDim}&q=${quality}&t=${Date.now()}`,
         apiKey
       );
       const resp = await fetch(url, {
@@ -1168,6 +1222,7 @@ export class SimDeckTileController {
       this.liveFrameError = err?.message || String(err);
       this._drawLiveStatusPlaceholder(this.liveFrameError);
     } finally {
+      releaseFrameFetchSlot();
       this.liveFrameInFlight = false;
     }
   }
